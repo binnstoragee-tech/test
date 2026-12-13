@@ -166,10 +166,11 @@ img[loading="lazy"].is-loaded, img.fade-load.is-loaded { opacity: 1; }
 
 .nav-dropdown-panel {
   position: absolute;
-  top: calc(100% + 1.1rem);
+  top: calc(100% + .7rem);
   left: 50%;
   transform: translateX(-50%) translateY(-8px);
-  min-width: 240px;
+  width: max-content;
+  min-width: clamp(150px, 13vw, 180px);
   background: #fff;
   box-shadow: 0 20px 44px rgba(23, 35, 42, .18);
   opacity: 0;
@@ -192,7 +193,7 @@ img[loading="lazy"].is-loaded, img.fade-load.is-loaded { opacity: 1; }
   left: 0;
   right: 0;
   bottom: 100%;
-  height: 1.1rem;
+  height: .7rem;
 }
 /* Opens on hover — :focus-within is kept so keyboard/tab users can still
    reach it; .is-open is kept as a harmless fallback in case anything
@@ -215,9 +216,9 @@ img[loading="lazy"].is-loaded, img.fade-load.is-loaded { opacity: 1; }
      text had no breathing room and pressed right up against (and visually
      "clipped" into) the box edge. ".nav-dropdown .nav-dropdown-panel a"
      below bumps this one class higher in specificity so it wins instead. */
-  padding: .95rem 1.4rem;
+  padding: .6rem 1.1rem;
   font-family: "DM Sans", Arial, Helvetica, sans-serif;
-  font-size: .72rem;
+  font-size: clamp(.64rem, .7vw, .68rem);
   font-weight: 400;
   letter-spacing: .07em;
   text-transform: uppercase;
@@ -229,7 +230,7 @@ img[loading="lazy"].is-loaded, img.fade-load.is-loaded { opacity: 1; }
   white-space: nowrap;
 }
 .nav-dropdown-panel a::after { content: none; }
-.nav-dropdown .nav-dropdown-panel a { padding: .95rem 1.4rem; }
+.nav-dropdown .nav-dropdown-panel a { padding: .6rem 1.1rem; }
 /* The Others dropdown is the one closest to the right edge of the header
    (last item before "Book now"), so centering its panel under the
    trigger (left:50%/translateX(-50%)) could push it past the right edge
@@ -1749,7 +1750,7 @@ html.story-scroll-lock .hero-scroll-cue {
 .contact-trigger-icon { position: absolute; display: grid; place-items: center; transition: opacity .2s ease, transform .25s var(--ease-out, ease); }
 .contact-trigger-icon-open { inset: 0; }
 .contact-trigger-icon-open svg { display: block; }
-.contact-trigger-icon-close { opacity: 0; transform: scale(.5) rotate(-45deg); }
+.contact-trigger-icon-close { inset: 0; border-radius: 50%; background: linear-gradient(155deg, #25d366, #128c7e); color: #fff; opacity: 0; transform: scale(.5) rotate(-45deg); }
 .contact-bubbles.is-open .contact-trigger-icon-open { opacity: 0; transform: scale(.5) rotate(45deg); }
 .contact-bubbles.is-open .contact-trigger-icon-close { opacity: 1; transform: scale(1) rotate(0deg); }
 @media (max-width: 640px) {
@@ -2628,4 +2629,186 @@ a.room-carousel-meta-link:focus-visible strong { text-decoration-color: var(--br
   object-fit: cover;
   transform: none;
   will-change: auto;
+}
+
+/* ==========================================================================
+   CLOSE "X" — iisang style sa lahat: simple dark circle + white X.
+   Walang brass ring/glow, walang rotate. Hover = bahagyang gaan lang ng kulay.
+   ========================================================================== */
+.booking-close, .excursion-gallery-close, .gallery-full-close, .highlight-expand-close,
+.ar-modal-x, .bd-close, #room-expand-close, #highlight-expand-close {
+  background: #17232a !important;
+  border: 0 !important;
+  color: #fff !important;
+  box-shadow: none !important;
+  outline: none !important;
+  transform: none !important;
+  transition: background-color .25s ease !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  .booking-close:hover, .excursion-gallery-close:hover, .gallery-full-close:hover, .highlight-expand-close:hover,
+  .ar-modal-x:hover, .bd-close:hover, #room-expand-close:hover, #highlight-expand-close:hover {
+    background: #2c3d45 !important;
+    color: #fff !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+}
+
+/* WhatsApp/contact toggle: static, walang rotate, walang ring */
+.contact-trigger-icon, .header-contact-trigger-icon {
+  transition: opacity .2s ease !important;
+}
+.contact-trigger-icon-close, .header-contact-trigger-icon-close {
+  transform: none !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
+.contact-bubbles.is-open .contact-trigger-icon-close, .header-contact-bubbles.is-open .header-contact-trigger-icon-close {
+  transform: none !important;
+}
+.contact-trigger-icon-open, .header-contact-trigger-icon-open,
+.contact-bubbles.is-open .contact-trigger-icon-open, .header-contact-bubbles.is-open .header-contact-trigger-icon-open {
+  transform: none !important;
+}
+
+/* Fullscreen photo/highlight viewer close X — ilayo sa gilid (kanan-itaas) */
+.highlight-expand-close {
+  top: clamp(1.4rem, 3.2vw, 2.6rem) !important;
+  right: clamp(1.4rem, 3.2vw, 2.6rem) !important;
+}
+
+/* ==========================================================================
+   FOOTER — mas compact na spacing at laki ng text
+   ========================================================================== */
+.site-footer-v2 { padding: 26px 6vw 12px !important; }
+.site-footer-v2 .footer-v2-center { gap: 8px !important; max-width: 520px !important; }
+.site-footer-v2 .footer-v2-brand-row { margin: 0 !important; }
+.site-footer-v2 .footer-mark { height: 36px !important; width: auto !important; }
+.site-footer-v2 .footer-v2-tag { font-size: .6rem !important; letter-spacing: .14em !important; margin: 6px 0 2px !important; }
+.site-footer-v2 .footer-v2-socials { gap: 10px !important; margin: 2px 0 !important; }
+.site-footer-v2 .footer-v2-social-btn { width: 32px !important; height: 32px !important; }
+.site-footer-v2 .footer-v2-social-btn svg { width: 14px !important; height: 14px !important; }
+.site-footer-v2 .footer-v2-desc { font-size: .72rem !important; line-height: 1.6 !important; margin: 2px 0 !important; max-width: 460px !important; }
+.site-footer-v2 .footer-v2-address,
+.site-footer-v2 .footer-v2-contact { font-size: .7rem !important; line-height: 1.5 !important; margin: 0 !important; }
+.site-footer-v2 .footer-v2-bottom { margin-top: 16px !important; padding-top: 12px !important; font-size: .62rem !important; gap: 6px !important; }
+.site-footer-v2 .footer-v2-legal { gap: 6px !important; }
+@media (max-width: 560px) {
+  .site-footer-v2 { padding: 22px 5vw 10px !important; }
+  .site-footer-v2 .footer-mark { height: 30px !important; }
+}
+
+/* ==========================================================================
+   FOOTER — mas malaking logo, at location + email + number sa iisang linya
+   ========================================================================== */
+.site-footer-v2 .footer-v2-center {
+  display: block !important;
+  text-align: center !important;
+}
+.site-footer-v2 .footer-v2-brand-row { margin: 0 0 8px !important; justify-content: center !important; }
+.site-footer-v2 .footer-mark { height: 72px !important; width: auto !important; }
+.site-footer-v2 .footer-v2-tag { display: block !important; margin: 12px 0 8px !important; }
+.site-footer-v2 .footer-v2-socials { justify-content: center !important; margin: 0 auto 12px !important; }
+.site-footer-v2 .footer-v2-desc { margin: 0 auto 12px !important; }
+.site-footer-v2 .footer-v2-address,
+.site-footer-v2 .footer-v2-contact {
+  display: inline !important;
+  margin: 0 !important;
+}
+.site-footer-v2 .footer-v2-address::after { content: " \00B7 "; }
+.site-footer-v2 .footer-v2-contact br { display: none; }
+.site-footer-v2 .footer-v2-contact a + a::before { content: " \00B7 "; }
+@media (max-width: 560px) {
+  .site-footer-v2 .footer-mark { height: 56px !important; }
+}
+
+/* ==========================================================================
+   FOOTER — logo 2x, mas maayos na spacing, separator sa email at number
+   ========================================================================== */
+.site-footer-v2 { padding-top: 40px !important; }
+.site-footer-v2 .footer-v2-brand-row { margin: 0 0 18px !important; }
+.site-footer-v2 .footer-mark { height: 144px !important; }
+.site-footer-v2 .footer-v2-tag { margin: 20px 0 14px !important; }
+.site-footer-v2 .footer-v2-socials { margin: 0 auto 22px !important; }
+.site-footer-v2 .footer-v2-desc { margin: 0 auto 22px !important; line-height: 1.7 !important; }
+.site-footer-v2 .footer-v2-address::after { content: " \00B7 "; margin: 0 .35em; }
+.site-footer-v2 .footer-v2-contact br + a::before { content: " \00B7 "; margin: 0 .35em; }
+.site-footer-v2 .footer-v2-contact { display: inline !important; }
+.site-footer-v2 .footer-v2-bottom { margin-top: 30px !important; }
+@media (max-width: 560px) {
+  .site-footer-v2 .footer-mark { height: 112px !important; }
+  .site-footer-v2 .footer-v2-desc { margin-bottom: 18px !important; }
+}
+
+/* ==========================================================================
+   FOOTER — ayos ng spacing sa paligid ng logo (may padding ang image kaya hinihila pataas/pababa)
+   ========================================================================== */
+.site-footer-v2 { padding-top: 22px !important; }
+.site-footer-v2 .footer-v2-brand-row { margin: -34px 0 -18px !important; }
+.site-footer-v2 .footer-v2-tag { margin: 6px 0 16px !important; }
+.site-footer-v2 .footer-v2-socials { margin: 0 auto 20px !important; }
+@media (max-width: 560px) {
+  .site-footer-v2 { padding-top: 18px !important; }
+  .site-footer-v2 .footer-v2-brand-row { margin: -26px 0 -14px !important; }
+  .site-footer-v2 .footer-v2-tag { margin: 4px 0 14px !important; }
+}
+
+/* ==========================================================================
+   ACCOMMODATION / OTHERS DROPDOWN — agad na nagbabago ang kulay, walang fade
+   Ang napiling row ay agad brass na may puting text; ang iba ay agad puti
+   (hindi na dumadaan sa gray habang nag-a-animate).
+   ========================================================================== */
+.nav-dropdown-panel a,
+.nav-dropdown-panel a::after,
+.nav-dropdown .nav-dropdown-panel a,
+.desktop-nav .nav-dropdown-panel a {
+  transition: none !important;
+}
+.nav-dropdown-panel a { background: #fff !important; }
+.nav-dropdown-panel a:hover,
+.nav-dropdown-panel a:focus-visible,
+.nav-dropdown-panel a.is-active,
+.nav-dropdown-panel a[aria-current="page"] {
+  background: var(--brass) !important;
+  color: #fff !important;
+}
+
+/* ==========================================================================
+   NAV — underline sa current page, tamang kulay pag natututok ang cursor
+   ========================================================================== */
+.desktop-nav a[aria-current="page"]::after {
+  content: "" !important;
+  display: block !important;
+  right: 0 !important;
+  height: 1px !important;
+  background: currentColor !important;
+}
+/* hover / pagpili: walang linya — linya ay para lang sa current page */
+.desktop-nav a:hover::after,
+.desktop-nav a:focus-visible::after,
+.desktop-nav a:not([aria-current="page"])::after {
+  right: 100% !important;
+  content: "" !important;
+}
+.desktop-nav a[aria-current="page"]:hover::after { right: 0 !important; }
+.desktop-nav a[aria-current="page"] { opacity: 1 !important; }
+/* header links lang (hindi ang laman ng dropdown panel) */
+.site-header:not(.is-scrolled) .desktop-nav > a:hover,
+.site-header:not(.is-scrolled) .desktop-nav > a:focus-visible,
+.site-header:not(.is-scrolled) .desktop-nav > a[aria-current="page"],
+.site-header:not(.is-scrolled) .desktop-nav > .nav-dropdown > .nav-dropdown-trigger:hover,
+.site-header:not(.is-scrolled) .desktop-nav > .nav-dropdown > .nav-dropdown-trigger[aria-current="page"] { color: #fff !important; }
+.site-header.is-scrolled .desktop-nav > a:hover,
+.site-header.is-scrolled .desktop-nav > a:focus-visible,
+.site-header.is-scrolled .desktop-nav > a[aria-current="page"],
+.site-header.is-scrolled .desktop-nav > .nav-dropdown > .nav-dropdown-trigger:hover,
+.site-header.is-scrolled .desktop-nav > .nav-dropdown > .nav-dropdown-trigger[aria-current="page"] { color: #8a6339 !important; }
+
+/* dropdown: current na room = brass na may puting text, tulad ng dati */
+.nav-dropdown-panel a[aria-current="page"],
+.nav-dropdown-panel a:hover,
+.nav-dropdown-panel a:focus-visible {
+  background: var(--brass) !important;
+  color: #fff !important;
 }

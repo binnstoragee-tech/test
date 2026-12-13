@@ -207,7 +207,7 @@ a.room-meta-item-link:focus-visible strong { text-decoration-color: var(--brass)
 .header-contact-trigger-icon { position: absolute; display: grid; place-items: center; transition: opacity .2s ease, transform .25s var(--ease-out); }
 .header-contact-trigger-icon-open { inset: 0; }
 .header-contact-trigger-icon-open svg { display: block; }
-.header-contact-trigger-icon-close { opacity: 0; transform: scale(.5) rotate(-45deg); }
+.header-contact-trigger-icon-close { inset: 0; border-radius: 50%; background: linear-gradient(155deg, #25d366, #128c7e); color: #fff; opacity: 0; transform: scale(.5) rotate(-45deg); }
 .header-contact-bubbles.is-open .header-contact-trigger-icon-open { opacity: 0; transform: scale(.5) rotate(45deg); }
 .header-contact-bubbles.is-open .header-contact-trigger-icon-close { opacity: 1; transform: scale(1) rotate(0deg); }
 
@@ -294,4 +294,45 @@ html:not(.is-preload) .site-header .header-cta {
   .site-header .brand-mark,
   .site-header .desktop-nav > *,
   .site-header .header-cta { transition: none !important; opacity: 1 !important; transform: none !important; }
+}
+
+/* ==========================================================================
+   CLOSE "X" — iisang style sa lahat: simple dark circle + white X.
+   Walang brass ring/glow, walang rotate. Hover = bahagyang gaan lang ng kulay.
+   ========================================================================== */
+.booking-close, .excursion-gallery-close, .gallery-full-close, .highlight-expand-close,
+.ar-modal-x, .bd-close, #room-expand-close, #highlight-expand-close {
+  background: #17232a !important;
+  border: 0 !important;
+  color: #fff !important;
+  box-shadow: none !important;
+  outline: none !important;
+  transform: none !important;
+  transition: background-color .25s ease !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  .booking-close:hover, .excursion-gallery-close:hover, .gallery-full-close:hover, .highlight-expand-close:hover,
+  .ar-modal-x:hover, .bd-close:hover, #room-expand-close:hover, #highlight-expand-close:hover {
+    background: #2c3d45 !important;
+    color: #fff !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+}
+
+/* WhatsApp/contact toggle: static, walang rotate, walang ring */
+.contact-trigger-icon, .header-contact-trigger-icon {
+  transition: opacity .2s ease !important;
+}
+.contact-trigger-icon-close, .header-contact-trigger-icon-close {
+  transform: none !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
+.contact-bubbles.is-open .contact-trigger-icon-close, .header-contact-bubbles.is-open .header-contact-trigger-icon-close {
+  transform: none !important;
+}
+.contact-trigger-icon-open, .header-contact-trigger-icon-open,
+.contact-bubbles.is-open .contact-trigger-icon-open, .header-contact-bubbles.is-open .header-contact-trigger-icon-open {
+  transform: none !important;
 }

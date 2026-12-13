@@ -83,3 +83,55 @@
     if (!img.hasAttribute("decoding")) img.decoding = "async";
   });
 })();
+
+/* ==========================================================================
+   NAV — current page indicator + no-op on the page you're already on
+   - the link for the current page gets aria-current="page" (underline in CSS)
+   - clicking a nav link to the page you're on does nothing
+   ========================================================================== */
+(function () {
+  function currentFile() {
+    var f = (location.pathname || "").split("/").pop();
+    return f || "index.html";
+  }
+  function fileOf(a) {
+    try { return new URL(a.getAttribute("href"), location.href).pathname.split("/").pop() || "index.html"; }
+    catch (e) { return ""; }
+  }
+  function hasHash(a) {
+    var h = a.getAttribute("href") || "";
+    return h.indexOf("#") !== -1 && h.replace(/^.*#/, "").length > 0;
+  }
+  function markCurrent() {
+    var here = currentFile();
+    document.querySelectorAll(".desktop-nav a[href], .mobile-menu nav a[href]").forEach(function (a) {
+      if (fileOf(a) === here && !hasHash(a)) a.setAttribute("aria-current", "page");
+    });
+    /* a dropdown trigger is current when one of its room links is the open page */
+    document.querySelectorAll(".nav-dropdown").forEach(function (dd) {
+      var trigger = dd.querySelector(".nav-dropdown-trigger");
+      var inner = dd.querySelectorAll(".nav-dropdown-panel a[href]");
+      for (var i = 0; i < inner.length; i++) {
+        /* anchor links (e.g. "#highlights") stay on the same page — they are
+           sections, not pages, so they must not mark the trigger as current */
+        if (!hasHash(inner[i]) && fileOf(inner[i]) === here) { if (trigger) trigger.setAttribute("aria-current", "page"); break; }
+      }
+    });
+  }
+  function blockSamePage(event) {
+    var a = event.target.closest("a[href]");
+    if (!a) return;
+    if (fileOf(a) === currentFile() && !hasHash(a)) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }
+  function init() {
+    markCurrent();
+    document.querySelectorAll(".desktop-nav, .mobile-menu nav").forEach(function (nav) {
+      nav.addEventListener("click", blockSamePage, true);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();

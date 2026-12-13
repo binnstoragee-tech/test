@@ -482,7 +482,11 @@
          focus(), find-in-page). If that happens to the hero or its sticky layer, the whole
          chapter slides up and the bottom of the picture is cut off — and window's scroll
          listener above can't see it. Snap them back the moment it happens. */
-      var storyInnerScrollers = [heroSection, heroSection.querySelector(".story-sticky")].filter(Boolean);
+      /* <body> is included on purpose: while html.story-scroll-lock is on, body is itself
+         an overflow:hidden box (height:100%), so a hash jump / focus() on arrival from another
+         page can scroll the BODY ~50px — window.scrollY stays 0, the hero slides up under the
+         header and the ticker below it peeks into view. */
+      var storyInnerScrollers = [heroSection, heroSection.querySelector(".story-sticky"), document.body].filter(Boolean);
       function resetStoryInnerScroll() {
         storyInnerScrollers.forEach(function (el) {
           if (el.scrollTop) el.scrollTop = 0;
@@ -895,7 +899,18 @@
         window.setTimeout(go, 3000);
       }
       var initialHash = window.__initialHash || window.location.hash;
-      if (initialHash === "#about") {
+      /* Back button from an activity page: don't restart the intro stepper.
+         Unlock the page; activity-rates.js then puts the scroll back. */
+      var returning = false;
+      try {
+        var saved = JSON.parse(sessionStorage.getItem("dhkReturn"));
+        var navEntry = performance.getEntriesByType("navigation")[0];
+        returning = !!(saved && navEntry && navEntry.type === "back_forward" && saved.p === location.pathname);
+      } catch (err) {}
+      if (returning) {
+        releaseLock();
+        document.documentElement.classList.remove("about-hold");
+      } else if (initialHash === "#about") {
         window.setTimeout(function () {
           locked = true;
           heroStoryPinnedActive = true;
