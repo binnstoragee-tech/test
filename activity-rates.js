@@ -94,7 +94,7 @@
     var from = a.t ? Math.min.apply(null, a.t) : a.g;
     var unit = a.gl ? "per hour" : "per person";
     return '<article class="xp-card" data-cat="' + a.c + '" data-slug="' + slug(a.n) + '">' +
-      '<div class="xp-media"><img loading="lazy" decoding="async" src="img/activities/' + slug(a.n) + '.webp" alt="' + a.n + '" /></div>' +
+      '<div class="xp-media"><img loading="lazy" decoding="async" src="' + (a.f || "img/activities/" + slug(a.n) + ".webp") + '" alt="' + a.n + '" /></div>' +
       '<div class="xp-body"><h3>' + a.n + '</h3><p>' + a.x + '</p>' +
       '<span class="xp-meta">' + (a.t ? "From " : "") + '<strong>$' + from + '</strong> ' + unit + '</span>' +
       '<span class="xp-time">' + clock + (a.d === "Per hour" ? "Hourly" : a.d) + (a.note ? " · " + a.note : "") + '</span>' +
@@ -111,7 +111,6 @@
     var imgSrc = a.f || ("img/activities/" + slug(a.n) + ".webp");
     return '<article class="ar-card ar-card-preview" role="link" tabindex="0" aria-label="View details: ' + a.n + '" data-cat="' + a.c + '" data-slug="' + slug(a.n) + '">' +
       '<div class="ar-media">' + (a.f ? '<img loading="lazy" decoding="async" src="' + imgSrc + '" alt="' + a.n + '" />' : "") +
-      '<span class="ar-badge">' + CAT_NAME[a.c] + '</span>' +
       '<div class="ar-cap"><div class="ar-cap-l"><h3>' + a.n + '</h3>' +
       '<div class="ar-cap-price"><em>' + fromLabel + '</em>' + price(from) + '<span class="ar-per">' + (a.gl ? "/hr" : "/person") + '</span></div>' +
       '<span class="ar-sub">' + clock + a.d + '</span></div></div></div>' +
@@ -125,12 +124,15 @@
   // temporary placeholder if the real photo is not uploaded yet
   var byName = {}; DATA.forEach(function (a) { byName[slug(a.n)] = a; });
   root.querySelectorAll(".xp-card img").forEach(function (im) {
-    // 1) img/activities/<slug>.webp  ->  2) existing site photo (f)  ->  3) empty frame
+    // 1) same photo as the homepage (f), or img/activities/<slug>.webp if no f  ->  2) img/activities/<slug>.webp  ->  3) empty frame
+    // lazy images stay at opacity:0 until they get .is-loaded (style.css);
+    // these cards are built after the page scripts that normally add it
+    im.addEventListener("load", function () { im.classList.add("is-loaded"); });
     var stage = 0;
     im.addEventListener("error", function () {
       var a = byName[im.closest(".xp-card").getAttribute("data-slug")];
       stage++;
-      if (stage === 1 && a.f) im.src = a.f;
+      if (stage === 1 && a.f) im.src = "img/activities/" + slug(a.n) + ".webp";
       else im.remove(); // no photo yet: leave the empty frame
     });
   });

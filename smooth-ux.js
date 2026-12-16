@@ -135,3 +135,74 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 })();
+
+/* ---- Loading skeletons: gray placeholders for images + wireframe page shell ---- */
+(function () {
+  "use strict";
+  var DONE = false;
+
+  function markImg(img) {
+    if (img.complete && img.naturalWidth > 0) return;
+    img.classList.add("sk-pending");
+    var off = function () {
+      img.classList.remove("sk-pending");
+      img.removeEventListener("load", off);
+      img.removeEventListener("error", off);
+    };
+    img.addEventListener("load", off);
+    img.addEventListener("error", off);
+  }
+
+  function scanImgs(root) {
+    var list = root.querySelectorAll("img");
+    for (var i = 0; i < list.length; i++) markImg(list[i]);
+  }
+
+  /* Images that already exist, plus any added later by page scripts */
+  scanImgs(document);
+  if (window.MutationObserver) {
+    new MutationObserver(function (muts) {
+      muts.forEach(function (m) {
+        m.addedNodes.forEach(function (n) {
+          if (n.nodeType !== 1) return;
+          if (n.tagName === "IMG") markImg(n);
+          else if (n.querySelectorAll) scanImgs(n);
+        });
+      });
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+
+  /* Wireframe shell covering the page until it has loaded */
+  var shell = document.createElement("div");
+  shell.id = "sk-page";
+  shell.setAttribute("aria-hidden", "true");
+  shell.innerHTML =
+    '<div class="sk-frame">' +
+      '<div class="sk-b sk-hero"></div>' +
+      '<div class="sk-row">' +
+        '<div class="sk-stack"><div class="sk-pill" style="width:60%"></div><div class="sk-pill" style="width:90%"></div></div>' +
+        '<div class="sk-b" style="height:90px"></div>' +
+      '</div>' +
+      '<div class="sk-mid"><div class="sk-circle"></div>' +
+        '<div class="sk-lines"><div class="sk-pill" style="width:100%"></div><div class="sk-pill" style="width:80%"></div></div>' +
+      '</div>' +
+      '<div class="sk-bottom">' +
+        '<div class="sk-b sk-img"></div>' +
+        '<div class="sk-stack"><div class="sk-pill" style="width:80%"></div><div class="sk-pill" style="width:65%"></div><div class="sk-pill sk-cta" style="width:100%"></div></div>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(shell);
+
+  function hideShell() {
+    if (DONE) return;
+    DONE = true;
+    shell.classList.add("sk-done");
+    setTimeout(function () {
+      if (shell.parentNode) shell.parentNode.removeChild(shell);
+    }, 400);
+  }
+
+  if (document.readyState === "complete") hideShell();
+  else window.addEventListener("load", hideShell);
+  setTimeout(hideShell, 5000); /* safety: never leave the shell stuck */
+})();

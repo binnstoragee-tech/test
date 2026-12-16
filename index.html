@@ -5,7 +5,7 @@
   <!-- Smooth cross-page transitions: hide the page instantly (before first paint)
        so script.js can fade it in — this inline script MUST stay first in <head>. -->
   <script>document.documentElement.classList.add("is-preload");
-/* Arriving as index.html#about (e.g. from Experience): take the hash out of the URL BEFORE the page is
+/* Arriving as index.html#about (e.g. from Offers): take the hash out of the URL BEFORE the page is
    parsed, so the browser never does its own native jump into the pinned hero (that jump shifted the
    hero's contents ~30px up and cut the bottom off). script.js reads window.__initialHash and steps
    the hero to the About chapter itself, then puts the hash back. */
@@ -24,7 +24,6 @@ try { if (location.hash === "#about") { window.__initialHash = "#about"; documen
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="activity-rates.css" />
   <link rel="stylesheet" href="smooth-ux.css" />
-  <link rel="stylesheet" href="booking-drawer.css" />
   <!-- Preload the hero video (the biggest, first-seen asset) so it starts
        downloading immediately instead of waiting for the CSS to load and
        be parsed first. -->
@@ -841,21 +840,30 @@ try { if (location.hash === "#about") { window.__initialHash = "#about"; documen
     .about-scene img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
     .story-panel-about .story-panel-inner { position: relative; z-index: 2; opacity: 0; }
 
-    /* 1) macaws: left -> right, gentle bobbing (image is pre-flipped to face right) */
-    .about-birds { position: absolute; left: 0; top: clamp(12%, 17vh, 23%); width: clamp(130px, 19vw, 310px); opacity: 0; z-index: 1; will-change: transform, opacity; }
-    .about-birds img { filter: drop-shadow(0 16px 14px rgba(0,0,0,.28)); }
-    .story-panel-about.is-active .about-birds { animation: birdsFly 1.8s linear .15s forwards; }
-    .story-panel-about.is-active .about-birds img { animation: birdsBob .8s ease-in-out infinite; }
+    /* 1) macaws: left -> right. img/macaws-fly.webp = 6 wing poses in one row (640x448 each),
+       stepped through like film frames so the whole wingbeat is visible. */
+    .about-birds { position: absolute; left: 0; top: clamp(9%, 13vh, 18%); width: clamp(240px, 36vw, 600px); opacity: 0; z-index: 1; will-change: transform, opacity; }
+    .macaw { position: relative; width: 100%; filter: drop-shadow(0 16px 14px rgba(0,0,0,.25)); }
+    .macaw-b { width: 66%; margin: -20% 0 0 2%; }
+    .macaw-rig { width: 100%; aspect-ratio: 640 / 448; overflow: hidden; }
+    .about-scene .macaw-rig img { width: 600%; max-width: none; height: 100%; will-change: transform; }
+    .story-panel-about.is-active .macaw { animation: birdsBob .66s ease-in-out infinite; }
+    .story-panel-about.is-active .macaw-rig img { animation: macawFlap .66s steps(6) infinite; }
+    /* second bird is half a wingbeat behind, so the pair never flaps in unison */
+    .story-panel-about.is-active .macaw-b,
+    .story-panel-about.is-active .macaw-b img { animation-delay: -.33s; }
+    @keyframes macawFlap { to { transform: translate3d(-100%, 0, 0); } }
+    .story-panel-about.is-active .about-birds { animation: birdsFly 2.8s linear .15s forwards; }
     @keyframes birdsFly {
       0%   { opacity: 0; transform: translate3d(-125%, 7vh, 0); }
       7%   { opacity: 1; }
       93%  { opacity: 1; }
       100% { opacity: 0; transform: translate3d(calc(100vw + 20%), -9vh, 0); }
     }
-    @keyframes birdsBob { 0%,100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-14px) rotate(1.5deg); } }
+    @keyframes birdsBob { 0%,100% { transform: translateY(5px); } 50% { transform: translateY(-9px); } }
 
     /* 2) text: revealed left -> right right behind the birds' tail */
-    .story-panel-about.is-active .story-panel-inner { animation: aboutTextWipe .8s cubic-bezier(.3, 0, .4, 1) .85s forwards; }
+    .story-panel-about.is-active .story-panel-inner { animation: aboutTextWipe 1.25s cubic-bezier(.3, 0, .4, 1) 1.2s forwards; }
     @keyframes aboutTextWipe {
       0%   { opacity: 0; clip-path: inset(-14px 100% -14px -14px); }
       12%  { opacity: 1; }
@@ -882,7 +890,8 @@ try { if (location.hash === "#about") { window.__initialHash = "#about"; documen
        page is actually visible and settled (script.js removes .about-hold), so the birds always fly
        across BEFORE the text is revealed instead of the timeline running while the page is still hidden. */
     html.about-hold .story-panel-about .about-birds,
-    html.about-hold .story-panel-about .about-birds img,
+    html.about-hold .story-panel-about .macaw,
+    html.about-hold .story-panel-about .macaw-rig img,
     html.about-hold .story-panel-about .story-panel-inner,
     html.about-hold .story-panel-about .about-leaf,
     html.about-hold .story-panel-about .leaf-sway,
@@ -893,10 +902,10 @@ try { if (location.hash === "#about") { window.__initialHash = "#about"; documen
          and never crossed it. Bigger birds, centred on the headline line, nearly level flight,
          and a LINEAR text wipe timed to the bird's tail (bird is linear too) so the text is
          revealed exactly as the birds pass — same look as desktop. */
-      .about-birds { width: 42vw; top: calc(40% - 23vw); }
+      .about-birds { width: 72vw; top: calc(40% - 30vw); }
       .about-leaf { width: clamp(120px, 38vw, 200px); }
-      .story-panel-about.is-active .about-birds { animation: birdsFlyMobile 1.8s linear .15s forwards; }
-      .story-panel-about.is-active .story-panel-inner { animation: aboutTextWipeMobile 1.03s linear .62s forwards; }
+      .story-panel-about.is-active .about-birds { animation: birdsFlyMobile 2.8s linear .15s forwards; }
+      .story-panel-about.is-active .story-panel-inner { animation: aboutTextWipeMobile 1.6s linear .95s forwards; }
       @keyframes birdsFlyMobile {
         0%   { opacity: 0; transform: translate3d(-125%, 2vh, 0); }
         7%   { opacity: 1; }
@@ -942,7 +951,7 @@ try { if (location.hash === "#about") { window.__initialHash = "#about"; documen
 
         <div class="story-panel story-panel-welcome is-active" data-story-panel="0"><div class="hero-content"><span class="eyebrow hero-eyebrow hero-rise">Welcome to</span><h1 class="hero-title hero-rise">Dhaankolhu <br class="hero-title-break">Rasdhoo</h1><p class="hero-copy hero-rise">A quiet stretch of the Indian Ocean, kept simple, kept beautiful.</p></div></div>
 
-        <div class="story-panel story-panel-about" data-story-panel="1" id="about"><div class="about-scene" aria-hidden="true"><div class="about-birds"><img src="img/macaws.webp" alt="" width="760" height="831" decoding="async"></div><div class="about-leaf"><span class="leaf-sway"><img src="img/palm-leaf.webp" alt="" width="473" height="711" decoding="async"></span></div><div class="about-leaf-mirror"><div class="about-leaf"><span class="leaf-sway"><img src="img/palm-leaf.webp" alt="" width="473" height="711" decoding="async"></span></div></div></div><div class="story-panel-inner"><span class="eyebrow">About</span><h2>Comfortable rooms, <br><em>a beautiful island</em></h2><p>Warm wooden interiors and cozy, well-kept rooms made for rest — set on one of the Maldives' most beautiful local islands, with coral sands, warm lagoons, and calm all around you.</p></div></div>
+        <div class="story-panel story-panel-about" data-story-panel="1" id="about"><div class="about-scene" aria-hidden="true"><div class="about-birds"><div class="macaw macaw-a"><div class="macaw-rig"><img src="img/macaws-fly.webp" alt="" width="3840" height="448" decoding="async"></div></div><div class="macaw macaw-b"><div class="macaw-rig"><img src="img/macaws-fly.webp" alt="" width="3840" height="448" decoding="async"></div></div></div><div class="about-leaf"><span class="leaf-sway"><img src="img/palm-leaf.webp" alt="" width="473" height="711" decoding="async"></span></div><div class="about-leaf-mirror"><div class="about-leaf"><span class="leaf-sway"><img src="img/palm-leaf.webp" alt="" width="473" height="711" decoding="async"></span></div></div></div><div class="story-panel-inner"><span class="eyebrow">About</span><h2>Comfortable rooms, <br><em>a beautiful island</em></h2><p>Warm wooden interiors and cozy, well-kept rooms made for rest — set on one of the Maldives' most beautiful local islands, with coral sands, warm lagoons, and calm all around you.</p></div></div>
 
 
 
@@ -974,7 +983,7 @@ try { if (location.hash === "#about") { window.__initialHash = "#about"; documen
           <svg class="ar-wave" viewBox="0 0 120 14" aria-hidden="true"><path d="M2 7 Q17 -1 32 7 T62 7 T92 7 T118 7"/></svg></div>
 
         <div class="ar-carousel-top reveal">
-          <a class="ar-viewall-top" href="experience.html">View All Activities<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M9 5L16 12L9 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a class="ar-viewall-top" href="offers.html">View All Activities<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M9 5L16 12L9 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         </div>
 
         <div class="ar-carousel-wrap reveal" id="experience-rates-carousel">
@@ -990,7 +999,7 @@ try { if (location.hash === "#about") { window.__initialHash = "#about"; documen
         </div>
 
         <div class="activity-theme-grid">
-          <a class="activity-theme-featured" href="experience.html#activity-rates">
+          <a class="activity-theme-featured" href="offers.html#activity-rates">
             <img loading="lazy" decoding="async" src="img/experience/turtle.webp" alt="Browse all island activities" />
             <span class="activity-theme-featured-scrim" aria-hidden="true"></span>
             <span class="activity-theme-featured-copy">
@@ -1091,7 +1100,7 @@ try { if (location.hash === "#about") { window.__initialHash = "#about"; documen
 
       <section id="why-choose-us" class="excursions-section section-shell"><div class="section-heading-row"><span class="eyebrow reveal">Resort experience</span><h2 class="display-heading reveal">Why Choose Us</h2><p class="section-lede reveal">Three reasons guests keep coming back to Dhaankolhu Rasdhoo.</p></div><div class="stay-card-grid"><article class="stay-card reveal card-offset-1" data-expand tabindex="0" role="button" aria-haspopup="dialog" data-detail="Spacious, well-appointed rooms built for real comfort — from cozy doubles to family rooms with room to spread out. Every stay is designed to feel like a home away from home." data-amenities="Double|Triple|Family Room|Comfort"><div class="card-image-wrap"><img loading="lazy" decoding="async" src="img/why%20choose%20us/1.webp" alt="Comfortable family room interior" /></div><div class="card-copy"><h3>Comfortable Stays for Every Guest</h3><p>Spacious, well-appointed rooms — from cozy doubles to family rooms with plenty of room to spread out.</p></div></article><article class="stay-card reveal card-offset-2" data-expand tabindex="0" role="button" aria-haspopup="dialog" data-detail="Set right on Rasdhoo Island in the heart of North Ari Atoll, minutes from the harbor and the island's best snorkeling spots. Everything you need for an easy, unhurried stay is within walking distance." data-amenities="Local Island|North Ari Atoll|Easy Access|Walkable"><div class="card-image-wrap"><img loading="lazy" decoding="async" src="img/why%20choose%20us/2.webp" alt="Aerial view of Dhaankolhu Rasdhoo Island" /></div><div class="card-copy"><h3>Prime Island Location</h3><p>Set right on Rasdhoo Island in the heart of North Ari Atoll, close to the harbor and the best of the lagoon.</p></div></article><article class="stay-card reveal card-offset-3" data-expand tabindex="0" role="button" aria-haspopup="dialog" data-detail="From sunset swings to snorkeling the house reef, every day here is shaped around genuine island life — warm hospitality, local flavor, and moments you'll want to relive." data-amenities="Island Life|Local Hospitality|Authentic|Memorable"><div class="card-image-wrap"><img loading="lazy" decoding="async" src="img/why%20choose%20us/3.webp" alt="Guests enjoying island life at Dhaankolhu Rasdhoo" /></div><div class="card-copy"><h3>Authentic Island Experience</h3><p>From sunset swings to snorkeling the house reef, every day here is shaped around genuine local island life.</p></div></article></div></section>
 
-      <section id="offers" class="slideshow-section section-shell"><div class="slideshow" id="offer-slideshow"><div class="slideshow-track"><div class="slide is-active" data-expand tabindex="0" role="button" aria-haspopup="dialog" data-detail="Our signature weekend packages include full beach access, cottage accommodations, and stunning ocean sunrise views." style="background-image:url('img/highlights/7.webp')"><img loading="lazy" decoding="async" class="slide-media" src="img/highlights/7.webp" alt="Escape to Clear Waters and White Sand" /><div class="slide-overlay"></div></div><div class="slide" data-expand tabindex="0" role="button" aria-haspopup="dialog" data-detail="Shaded picnic spots and cottage stays make room for slow mornings and easy family time." style="background-image:url('img/highlights/12.webp')"><img loading="lazy" decoding="async" class="slide-media" src="img/highlights/12.webp" alt="Gather Under the Palms" /><div class="slide-overlay"></div></div><div class="slide" data-expand tabindex="0" role="button" aria-haspopup="dialog" data-detail="Private overwater tables set the scene for an evening you won't forget." style="background-image:url('img/highlights/17.webp')"><img loading="lazy" decoding="async" class="slide-media" src="img/highlights/17.webp" alt="Dine Above the Lagoon" /><div class="slide-overlay"></div></div><div class="slideshow-top-loader"><span class="slideshow-top-loader-fill"></span></div><div class="slideshow-nav-left"><div class="slideshow-dots" role="tablist" aria-label="Slideshow navigation"><button class="dot is-active" type="button" data-index="0" aria-label="Show slide 1"></button><button class="dot" type="button" data-index="1" aria-label="Show slide 2"></button><button class="dot" type="button" data-index="2" aria-label="Show slide 3"></button></div></div><div class="slideshow-center-text">Discover the Island</div><a href="experience.html" class="slide-cta slideshow-explore-cta">Explore Rasdhoo</a></div></div></section>
+      <section id="offers" class="slideshow-section section-shell"><div class="slideshow" id="offer-slideshow"><div class="slideshow-track"><div class="slide is-active" data-expand tabindex="0" role="button" aria-haspopup="dialog" data-detail="Our signature weekend packages include full beach access, cottage accommodations, and stunning ocean sunrise views." style="background-image:url('img/highlights/7.webp')"><img loading="lazy" decoding="async" class="slide-media" src="img/highlights/7.webp" alt="Escape to Clear Waters and White Sand" /><div class="slide-overlay"></div></div><div class="slide" data-expand tabindex="0" role="button" aria-haspopup="dialog" data-detail="Shaded picnic spots and cottage stays make room for slow mornings and easy family time." style="background-image:url('img/highlights/12.webp')"><img loading="lazy" decoding="async" class="slide-media" src="img/highlights/12.webp" alt="Gather Under the Palms" /><div class="slide-overlay"></div></div><div class="slide" data-expand tabindex="0" role="button" aria-haspopup="dialog" data-detail="Private overwater tables set the scene for an evening you won't forget." style="background-image:url('img/highlights/17.webp')"><img loading="lazy" decoding="async" class="slide-media" src="img/highlights/17.webp" alt="Dine Above the Lagoon" /><div class="slide-overlay"></div></div><div class="slideshow-top-loader"><span class="slideshow-top-loader-fill"></span></div><div class="slideshow-nav-left"><div class="slideshow-dots" role="tablist" aria-label="Slideshow navigation"><button class="dot is-active" type="button" data-index="0" aria-label="Show slide 1"></button><button class="dot" type="button" data-index="1" aria-label="Show slide 2"></button><button class="dot" type="button" data-index="2" aria-label="Show slide 3"></button></div></div><div class="slideshow-center-text">Discover the Island</div><a href="offers.html" class="slide-cta slideshow-explore-cta">Explore Rasdhoo</a></div></div></section>
     </main>
 
     <footer id="contact" class="site-footer-v2">
@@ -1114,7 +1123,7 @@ try { if (location.hash === "#about") { window.__initialHash = "#about"; documen
       </div>
       <div class="footer-v2-bottom">
         <span>© 2026 Dhaankolhu Rasdhoo Island. All rights reserved.</span>
-        <div class="footer-v2-legal"><span>Website Designed &amp; Developed by <a href="https://www.adflareph.com/" target="_blank" rel="noopener noreferrer">AdFlare</a></span></div>
+        <div class="footer-v2-legal"><span>Website Designed &amp; Developed by <a href="https://www.ad-flare.org/" target="_blank" rel="noopener noreferrer">AdFlare</a></span></div>
       </div>
     </footer>
 
@@ -1910,6 +1919,5 @@ try { if (location.hash === "#about") { window.__initialHash = "#about"; documen
   <script src="activity-data.js"></script>
   <script src="activity-rates.js"></script>
   <script src="smooth-ux.js" defer></script>
-  <script src="booking-drawer.js" defer></script>
 </body>
 </html>
