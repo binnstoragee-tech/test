@@ -8,7 +8,7 @@
    inside the first IIFE, so the second IIFE's use of it threw
    "PAGE_TRANSITION_MS is not defined" the moment anyone clicked (or
    Enter-keyed) an "Other Rooms" card. */
-var PAGE_TRANSITION_MS = 220;
+var PAGE_TRANSITION_MS = 260;
 
 (function () {
   "use strict";
@@ -25,6 +25,7 @@ var PAGE_TRANSITION_MS = 220;
     if (!link) return;
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     if (link.target && link.target !== "_self") return;
+    if (link.hasAttribute("download") || link.protocol === "blob:") return; /* file saves are not page switches */
 
     var href = link.getAttribute("href");
     if (!href || href.charAt(0) === "#") return;

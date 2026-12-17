@@ -72,7 +72,6 @@
         mid-transition (no blank/faded screen). */
   window.addEventListener("pageshow", function (e) {
     if (e.persisted) {
-      root.classList.remove("is-preload");
       if (document.body) document.body.classList.remove("is-leaving");
     }
   });
@@ -139,7 +138,6 @@
 /* ---- Loading skeletons: gray placeholders for images + wireframe page shell ---- */
 (function () {
   "use strict";
-  var DONE = false;
 
   function markImg(img) {
     if (img.complete && img.naturalWidth > 0) return;
@@ -171,38 +169,56 @@
       });
     }).observe(document.body, { childList: true, subtree: true });
   }
+})();
 
-  /* Wireframe shell covering the page until it has loaded */
-  var shell = document.createElement("div");
-  shell.id = "sk-page";
-  shell.setAttribute("aria-hidden", "true");
-  shell.innerHTML =
-    '<div class="sk-frame">' +
-      '<div class="sk-b sk-hero"></div>' +
-      '<div class="sk-row">' +
-        '<div class="sk-stack"><div class="sk-pill" style="width:60%"></div><div class="sk-pill" style="width:90%"></div></div>' +
-        '<div class="sk-b" style="height:90px"></div>' +
-      '</div>' +
-      '<div class="sk-mid"><div class="sk-circle"></div>' +
-        '<div class="sk-lines"><div class="sk-pill" style="width:100%"></div><div class="sk-pill" style="width:80%"></div></div>' +
-      '</div>' +
-      '<div class="sk-bottom">' +
-        '<div class="sk-b sk-img"></div>' +
-        '<div class="sk-stack"><div class="sk-pill" style="width:80%"></div><div class="sk-pill" style="width:65%"></div><div class="sk-pill sk-cta" style="width:100%"></div></div>' +
-      '</div>' +
-    '</div>';
-  document.body.appendChild(shell);
+/* show focus rings only while navigating with the keyboard */
+(function () {
+  var root = document.documentElement;
+  document.addEventListener("keydown", function (e) { if (e.key === "Tab") root.classList.add("using-keyboard"); }, true);
+  document.addEventListener("pointerdown", function () { root.classList.remove("using-keyboard"); }, true);
+})();
 
-  function hideShell() {
-    if (DONE) return;
-    DONE = true;
-    shell.classList.add("sk-done");
-    setTimeout(function () {
-      if (shell.parentNode) shell.parentNode.removeChild(shell);
-    }, 400);
+/* ---- Back / Forward: return to the exact spot, through the white fade ---- */
+(function () {
+  "use strict";
+  var root = document.documentElement;
+  var KEY = "dhkReturn:" + location.pathname;
+  var isBooking = /book-now/i.test(location.pathname);
+
+  window.addEventListener("pagehide", function () {
+    try {
+      var story = window.dhkStory ? window.dhkStory() : {};
+      var track = document.getElementById("experience-rates-track");
+      sessionStorage.setItem(KEY, JSON.stringify({ y: window.scrollY, x: track ? track.scrollLeft : 0, locked: story.locked, step: story.step }));
+    } catch (e) {}
+    root.classList.add("is-preload"); /* a cached page comes back white, then fades in */
+  });
+
+  window.addEventListener("pageshow", function (e) {
+    if (!e.persisted) return;
+    root.classList.add("is-preload");
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { root.classList.remove("is-preload"); });
+    });
+  });
+
+  var saved = null;
+  try {
+    var nav = performance.getEntriesByType("navigation")[0];
+    if (!isBooking && nav && nav.type === "back_forward") saved = JSON.parse(sessionStorage.getItem(KEY));
+  } catch (e) {}
+  if (!saved) return;
+
+  var touched = false;
+  ["wheel", "touchstart", "keydown", "pointerdown"].forEach(function (t) {
+    window.addEventListener(t, function () { touched = true; }, { once: true, passive: true });
+  });
+  function restore() {
+    if (touched) return;
+    var track = document.getElementById("experience-rates-track");
+    if (track) track.scrollLeft = saved.x;
+    window.scrollTo({ top: saved.y, behavior: "instant" });
   }
-
-  if (document.readyState === "complete") hideShell();
-  else window.addEventListener("load", hideShell);
-  setTimeout(hideShell, 5000); /* safety: never leave the shell stuck */
+  document.addEventListener("DOMContentLoaded", restore);
+  window.addEventListener("load", function () { restore(); setTimeout(restore, 80); });
 })();

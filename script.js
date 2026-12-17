@@ -8,7 +8,7 @@
      added "is-preload" (page starts invisible); here we fade the page IN on
      load, and fade it OUT before navigating away on internal link clicks.
      ========================================================================== */
-  var PAGE_TRANSITION_MS = 220;
+  var PAGE_TRANSITION_MS = 260;
 
   /* fade in: wait two animation frames so the browser has actually painted
      the "invisible" state first, otherwise the opacity change won't transition */
@@ -23,6 +23,7 @@
     if (!link) return;
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     if (link.target && link.target !== "_self") return; // leave new-tab/_blank links alone
+    if (link.hasAttribute("download") || link.protocol === "blob:") return; /* file saves are not page switches */
 
     var href = link.getAttribute("href");
     if (!href || href.charAt(0) === "#") return; // in-page anchors keep their own smooth-scroll
@@ -899,17 +900,18 @@
         window.setTimeout(go, 3000);
       }
       var initialHash = window.__initialHash || window.location.hash;
-      /* Back button from an activity page: don't restart the intro stepper.
-         Unlock the page; activity-rates.js then puts the scroll back. */
-      var returning = false;
+      /* Back / Forward: don't restart the intro stepper — go to the chapter or
+         scroll spot the visitor left (smooth-ux.js saves it and restores the scroll). */
+      window.dhkStory = function () { return { locked: locked, step: currentStep }; };
+      var saved = null;
       try {
-        var saved = JSON.parse(sessionStorage.getItem("dhkReturn"));
         var navEntry = performance.getEntriesByType("navigation")[0];
-        returning = !!(saved && navEntry && navEntry.type === "back_forward" && saved.p === location.pathname);
+        if (navEntry && navEntry.type === "back_forward") saved = JSON.parse(sessionStorage.getItem("dhkReturn:" + location.pathname));
       } catch (err) {}
-      if (returning) {
-        releaseLock();
+      if (saved) {
         document.documentElement.classList.remove("about-hold");
+        if (!saved.locked) releaseLock();
+        else if (saved.step > 0) window.setTimeout(function () { goToStep(saved.step); }, 30);
       } else if (initialHash === "#about") {
         window.setTimeout(function () {
           locked = true;

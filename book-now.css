@@ -1448,10 +1448,10 @@ html:not(.is-preload) .site-header .header-cta {
 .op-section .op-phone-row.is-invalid input { border-color: var(--op-red); }
 
 /* validation (only shown after a Send attempt) */
-.op-section .is-invalid .op-date, .op-section .is-invalid .op-input-wrap input, .op-section .is-invalid .op-phone-row input, .op-section .is-invalid .op-code-btn { border-color: var(--op-red); }
+.op-section [data-op="arrival"].is-invalid .op-date, .op-section [data-op="departure"].is-invalid .op-date, .op-section .is-invalid .op-input-wrap input, .op-section .is-invalid .op-phone-row input, .op-section .is-invalid .op-code-btn { border-color: var(--op-red); }
 .op-section .is-invalid .op-room { border-color: var(--op-red); }
 .op-section .is-invalid .op-room.is-selected { border-color: var(--op-gold); }
-.op-section .is-invalid .op-label label { color: var(--op-red); }
+.op-section .is-invalid > .op-label label { color: var(--op-red); }
 
 /* footer */
 .op-section .op-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--op-line); }
@@ -2209,3 +2209,146 @@ body.room-viewer-open .site-header #menu-trigger {
 .op-section .op-contact-list a:hover { color: var(--op-gold-dark); }
 .op-section .op-contact-list svg { width: 14px; height: 14px; flex: none; color: var(--op-gold); }
 @media (max-width: 560px) { .op-section .op-contact { flex-direction: column; align-items: flex-start; gap: 8px; } .op-section .op-contact-list { flex-direction: column; gap: 6px; } }
+
+/* Extra excursions under "Your activity" */
+.op-extra { display: grid; gap: 10px; margin-top: 10px; }
+.op-extra-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: #fff; border: 1px solid #e3dccb; border-radius: 12px; color: #17232a; }
+.op-extra-row div { flex: 1; min-width: 0; }
+.op-extra-row h4 { margin: 0 0 2px; font-size: .95rem; }
+.op-extra-row span { font-size: .75rem; color: #6b7377; }
+.op-extra-row strong { color: #0b6e70; font-size: .85rem; text-align: right; }
+.op-extra-row button { width: 30px; height: 30px; flex: none; border: 1px solid #e3dccb; border-radius: 50%; background: #fff; color: #17232a; font-size: 18px; line-height: 1; cursor: pointer; }
+.op-extra-add { width: 100%; padding: 13px 16px; border: 1px dashed #0b6e70; border-radius: 12px; background: transparent; color: #0b6e70; font: 600 .85rem "DM Sans", sans-serif; cursor: pointer; }
+/* dropdown arrow: own icon so it sits away from the dashed border */
+.op-extra-add { -webkit-appearance: none; -moz-appearance: none; appearance: none; padding-right: 48px;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b6e70' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 18px center / 14px 14px; }
+.op-extra-date { width: 180px; }
+.op-extra-date .op-date { width: 100%; padding: 10px 14px; border: 1px solid #e3dccb; border-radius: 10px; background: #fff; color: #17232a; font: inherit; font-size: .8rem; text-align: left; cursor: pointer; }
+.op-act-info [data-op="arrival"] { margin-top: 12px; max-width: 260px; }
+.op-act-info [data-op="arrival"] .op-label small { display: none; }
+@media (max-width: 640px) { .op-extra-row { flex-wrap: wrap; } .op-extra-row > div { flex-basis: 100%; } .op-extra-date { flex: 1; } }
+.op-extra-row div.op-extra-date { flex: 0 0 180px; } @media (max-width: 640px) { .op-extra-row div.op-extra-date { flex: 1; } }
+/* phone: title + remove on top, full-width date, then price */
+.op-extra-date .op-date { white-space: nowrap; }
+@media (max-width: 640px) {
+  .op-extra-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; align-items: start; }
+  .op-extra-row > div:first-child { grid-column: 1; grid-row: 1; }
+  .op-extra-row > button { grid-column: 2; grid-row: 1; }
+  .op-extra-row div.op-extra-date { grid-column: 1 / -1; grid-row: 2; width: 100%; }
+  .op-extra-row > strong { grid-column: 1 / -1; grid-row: 3; text-align: left; }
+}
+/* extra excursion date: calendar icon in front, content centred */
+.op-extra-row .op-extra-date .op-date { display: flex; align-items: center; justify-content: center; gap: 8px; height: 42px; min-height: 42px; padding: 0 12px; line-height: 1; text-align: center; }
+.op-extra-row .op-extra-date .op-date::before { content: ""; flex: none; width: 15px; height: 15px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7377' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='16' rx='3'/%3E%3Cpath d='M3.5 9.5h17M8 3.5v3M16 3.5v3'/%3E%3C/svg%3E") center / contain no-repeat; }
+/* phone: calendar pops up in the middle of the screen */
+@media (max-width: 640px) {
+  .bk-cal { top: 50% !important; left: 50% !important; translate: -50% -50%; max-height: calc(100dvh - 16px); overflow-y: auto; }
+}
+.op-extra-time { display: flex; align-items: center; gap: 6px; } .op-extra-time svg { flex: none; }
+
+/* desktop: date picker sits right beside the excursion name; price + remove stay on the right */
+@media (min-width: 641px) {
+  .op-extra-row > div:first-child { flex: 0 1 auto; min-width: 210px; }
+  .op-extra-row div.op-extra-date { flex: 0 0 180px; margin-right: auto; }
+  .op-extra-row > strong { flex: none; white-space: nowrap; }
+}
+
+/* extra excursion date = same look as the main date field (36px, cream bg, 12.5px, left-aligned, icon at left) */
+.op-extra-row .op-extra-date .op-date {
+  position: relative; display: block; width: 100%; height: 36px; min-height: 36px; padding: 0 12px 0 33px; margin: 0;
+  border: 1px solid #d9d3c4; border-radius: 10px; background: #fffefa;
+  font: 400 12.5px/34px "DM Sans", Arial, sans-serif; text-align: left; color: #17232a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.op-extra-row .op-extra-date .op-date[data-empty="true"] { color: #8c9296; }
+.op-extra-row .op-extra-date .op-date:hover { border-color: #c9c1ac; }
+.op-extra-row .op-extra-date .op-date::before {
+  position: absolute; left: 11px; top: 50%; width: 14px; height: 14px; transform: translateY(-50%);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f777b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='16' rx='3'/%3E%3Cpath d='M3.5 9.5h17M8 3.5v3M16 3.5v3'/%3E%3C/svg%3E");
+}
+
+/* "+ Add another excursion": custom animated dropdown (replaces the native select) */
+.op-extra-menu { position: relative; }
+.op-extra-menu .op-extra-add { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 13px 16px; text-align: left; background: transparent; }
+.op-extra-menu .op-extra-add svg { flex: none; width: 14px; height: 14px; transition: transform .35s cubic-bezier(.4, 0, .2, 1); }
+.op-extra-menu.is-open .op-extra-add svg { transform: rotate(180deg); }
+.op-extra-menu .op-extra-add:hover { background: rgba(11, 110, 112, .05); }
+.op-extra-menu.is-open .op-extra-add { border-style: solid; background: rgba(11, 110, 112, .06); }
+.op-extra-list { display: grid; grid-template-rows: 0fr; opacity: 0; margin-top: 0; transition: grid-template-rows .35s cubic-bezier(.4, 0, .2, 1), opacity .25s ease, margin-top .35s cubic-bezier(.4, 0, .2, 1); }
+.op-extra-menu.is-open .op-extra-list { grid-template-rows: 1fr; opacity: 1; margin-top: 8px; }
+.op-extra-list-in { min-height: 0; overflow: hidden; background: #fff; border: 1px solid transparent; border-radius: 12px; transition: border-color .2s ease; }
+.op-extra-menu.is-open .op-extra-list-in { border-color: #e3dccb; overflow-y: auto; max-height: 260px; box-shadow: 0 12px 28px rgba(15, 25, 28, .1); }
+.op-extra-opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 11px 16px; border: 0; border-bottom: 1px solid #f0ebde; background: transparent; color: #17232a; font: 500 .82rem "DM Sans", sans-serif; text-align: left; cursor: pointer; transition: background .15s ease, padding-left .2s ease; }
+.op-extra-opt:last-child { border-bottom: 0; }
+.op-extra-opt em { font-style: normal; font-weight: 600; font-size: .75rem; color: #0b6e70; white-space: nowrap; }
+@media (hover: hover) { .op-extra-opt:hover { background: #f6f3ea; padding-left: 20px; } }
+.op-extra-opt:focus-visible { outline: 2px solid #0b6e70; outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) { .op-extra-list, .op-extra-menu .op-extra-add svg { transition: none; } }
+
+/* ---- animated open/close for the date calendar + country-code dropdown ---- */
+.bk-cal {
+  visibility: hidden; opacity: 0; transform: translateY(-10px) scale(.96); transform-origin: 50% 0;
+  transition: opacity .28s ease, transform .38s cubic-bezier(.22, 1, .36, 1), visibility 0s linear .38s;
+}
+.bk-cal.is-open { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
+.bk-cal.is-open .bk-cal-day { animation: bk-day-in .32s cubic-bezier(.22, 1, .36, 1) backwards; }
+.bk-cal.is-open .bk-cal-title { animation: bk-day-in .32s cubic-bezier(.22, 1, .36, 1) backwards; }
+@keyframes bk-day-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+@media (max-width: 640px) { .bk-cal { transform-origin: 50% 50%; } }
+
+.bk-code-panel {
+  display: block !important; visibility: hidden; opacity: 0; transform: translateY(-10px) scale(.97); transform-origin: 50% 0; pointer-events: none;
+  transition: opacity .25s ease, transform .35s cubic-bezier(.22, 1, .36, 1), visibility 0s linear .35s;
+}
+.bk-code-panel.is-open { visibility: visible; opacity: 1; transform: none; pointer-events: auto; transition-delay: 0s; }
+.op-section .op-code-caret { display: inline-block; transition: transform .3s cubic-bezier(.4, 0, .2, 1); }
+.op-section .op-code.is-open .op-code-caret { transform: rotate(180deg); }
+
+/* trigger arrow-up state for the date fields while the calendar is open */
+.op-section .op-date.is-open { border-color: var(--op-gold); }
+
+@media (prefers-reduced-motion: reduce) {
+  .bk-cal, .bk-code-panel { transition: none; }
+  .bk-cal.is-open .bk-cal-day, .bk-cal.is-open .bk-cal-title { animation: none; }
+}
+
+/* calendar: scrolls inside itself when the screen is too short to show every week */
+.bk-cal { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #d6cfbf transparent; }
+.bk-cal.is-centered { transform-origin: 50% 50%; box-shadow: 0 0 0 100vmax rgba(15, 25, 28, .28), 0 22px 48px rgba(15, 25, 28, .2); }
+.bk-cal.is-centered { box-shadow: 0 22px 48px rgba(15, 25, 28, .2); }
+
+/* compact calendar (activity form): shorter so it fits under the date field without scrolling */
+.bk-cal.is-compact { width: 15.5rem; padding: .6rem .65rem .65rem; border-radius: 12px; }
+.bk-cal.is-compact .bk-cal-head { margin-bottom: .35rem; }
+.bk-cal.is-compact .bk-cal-title { font-size: .72rem; }
+.bk-cal.is-compact .bk-cal-nav { width: 26px; height: 26px; border-radius: 7px; }
+.bk-cal.is-compact .bk-cal-nav svg { width: 12px; height: 12px; }
+.bk-cal.is-compact .bk-cal-weekdays { margin-bottom: 0; }
+.bk-cal.is-compact .bk-cal-weekdays span { font-size: .58rem; padding-bottom: .2rem; }
+.bk-cal.is-compact .bk-cal-grid { row-gap: 1px; }
+.bk-cal.is-compact .bk-cal-day { aspect-ratio: auto; height: 28px; font-size: .68rem; border-radius: 7px; }
+.bk-cal.is-compact .bk-cal-foot { margin-top: .4rem; padding-top: .45rem; gap: .5rem; }
+.bk-cal.is-compact .bk-cal-summary { font-size: .68rem; }
+.bk-cal.is-compact .bk-cal-reset { min-height: 28px; padding: 0 .7rem 0 .6rem; font-size: .68rem; }
+.bk-cal.is-compact .bk-cal-reset svg { width: 12px; height: 12px; }
+
+/* calendar stays open after a pick: Done button + smooth slide between Arrival/Departure */
+.bk-cal-actions { display: inline-flex; align-items: center; gap: .45rem; flex: none; }
+.bk-cal-done { flex: none; min-height: 34px; padding: 0 1rem; border: 1px solid #ba8d5c; border-radius: 999px; background: #ba8d5c; color: #fff; font: 700 .74rem "DM Sans", sans-serif; letter-spacing: .02em; cursor: pointer; transition: background .18s ease, transform .15s ease; }
+.bk-cal-done:hover { background: #a37b47; }
+.bk-cal-done:active { transform: scale(.96); }
+.bk-cal.is-moving { transition: opacity .28s ease, transform .38s cubic-bezier(.22, 1, .36, 1), top .4s cubic-bezier(.22, 1, .36, 1), left .4s cubic-bezier(.22, 1, .36, 1), visibility 0s; }
+.bk-cal.is-compact .bk-cal-done { min-height: 28px; padding: 0 .75rem; font-size: .68rem; }
+.bk-cal.is-compact .bk-cal-actions { gap: .3rem; }
+.bk-cal.is-compact .bk-cal-reset { font-size: 0; gap: 0; padding: 0 .5rem; }
+
+.op-section .op-extra-row .op-extra-date .op-date.is-missing { border-color: var(--op-red, #a44636); }
+
+/* booking summary: one-line note + on-screen review */
+.bk-download-hint { white-space: nowrap; font-size: clamp(.64rem, 3.1vw, .76rem) !important; }
+.bk-pdfview { position: fixed; inset: 0; z-index: 100000; display: flex; flex-direction: column; background: rgba(15, 25, 28, .78); opacity: 0; visibility: hidden; transition: opacity .25s ease, visibility 0s linear .25s; }
+.bk-pdfview.is-open { opacity: 1; visibility: visible; transition-delay: 0s; }
+.bk-pdfview-bar { display: flex; align-items: center; justify-content: space-between; padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px; background: #fffdf6; color: #17232a; font: 600 .9rem "DM Sans", sans-serif; }
+.bk-pdfview-bar button { width: 34px; height: 34px; padding: 0; border: 0; background: none; color: #17232a; font-size: 26px; line-height: 1; cursor: pointer; }
+.bk-pdfview-body { flex: 1; min-height: 0; overflow: auto; padding: 12px; text-align: center; }
+.bk-pdfview-body canvas { max-width: 100%; height: auto; border-radius: 4px; background: #fff; }
+.bk-pdfview-body p, .bk-pdfview-body a { color: #fff; font: 500 .85rem "DM Sans", sans-serif; }

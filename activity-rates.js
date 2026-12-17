@@ -46,7 +46,7 @@
   // instead of bailing out.
   var root = document.getElementById("ar-root") || document.createElement("div");
 
-  // false = empty frames (no photos yet). Set to true when photos are ready: img/activities/<slug>.webp (falls back to the site photo in f, else empty frame).
+  // false = empty frames (no photos yet). Set to true when photos are ready: img/experience/<slug>.webp (falls back to the site photo in f, else empty frame).
   var SHOW_IMAGES = false;
 
   var ICO = {
@@ -70,9 +70,9 @@
 
   function slug(n) { return n.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
 
-  // Temporary placeholder (shown only until img/activities/<slug>.webp exists)
+  // Temporary placeholder (shown only until img/experience/<slug>.webp exists)
   function placeholder(a) {
-    var p = PAL[a.c], f = "img/activities/" + slug(a.n) + ".webp";
+    var p = PAL[a.c], f = "img/experience/" + slug(a.n) + ".webp";
     var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + p[0] + '"/><stop offset="1" stop-color="' + p[1] + '"/></linearGradient></defs><rect width="800" height="600" fill="url(#g)"/><g fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="3"><path d="M0 330q100-40 200 0t200 0 200 0 200 0"/><path d="M0 380q100-40 200 0t200 0 200 0 200 0"/><path d="M0 430q100-40 200 0t200 0 200 0 200 0"/></g><text x="400" y="190" text-anchor="middle" font-family="Georgia,serif" font-size="46" fill="#fff" fill-opacity=".9">' + a.n.replace(/&/g, "&amp;") + '</text><text x="400" y="235" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" fill="#fff" fill-opacity=".6">' + f + '</text></svg>';
     return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
   }
@@ -94,7 +94,7 @@
     var from = a.t ? Math.min.apply(null, a.t) : a.g;
     var unit = a.gl ? "per hour" : "per person";
     return '<article class="xp-card" data-cat="' + a.c + '" data-slug="' + slug(a.n) + '">' +
-      '<div class="xp-media"><img loading="lazy" decoding="async" src="' + (a.f || "img/activities/" + slug(a.n) + ".webp") + '" alt="' + a.n + '" /></div>' +
+      '<div class="xp-media"><img loading="lazy" decoding="async" src="' + (a.f || "img/experience/" + slug(a.n) + ".webp") + '" alt="' + a.n + '" /></div>' +
       '<div class="xp-body"><h3>' + a.n + '</h3><p>' + a.x + '</p>' +
       '<span class="xp-meta">' + (a.t ? "From " : "") + '<strong>$' + from + '</strong> ' + unit + '</span>' +
       '<span class="xp-time">' + clock + (a.d === "Per hour" ? "Hourly" : a.d) + (a.note ? " · " + a.note : "") + '</span>' +
@@ -108,7 +108,7 @@
   function previewCard(a) {
     var from = a.t ? Math.min.apply(null, a.t) : a.g;
     var fromLabel = a.t ? "From" : (a.gl ? "Per hour" : "Per person");
-    var imgSrc = a.f || ("img/activities/" + slug(a.n) + ".webp");
+    var imgSrc = a.f || ("img/experience/" + slug(a.n) + ".webp");
     return '<article class="ar-card ar-card-preview" role="link" tabindex="0" aria-label="View details: ' + a.n + '" data-cat="' + a.c + '" data-slug="' + slug(a.n) + '">' +
       '<div class="ar-media">' + (a.f ? '<img loading="lazy" decoding="async" src="' + imgSrc + '" alt="' + a.n + '" />' : "") +
       '<div class="ar-cap"><div class="ar-cap-l"><h3>' + a.n + '</h3>' +
@@ -124,7 +124,7 @@
   // temporary placeholder if the real photo is not uploaded yet
   var byName = {}; DATA.forEach(function (a) { byName[slug(a.n)] = a; });
   root.querySelectorAll(".xp-card img").forEach(function (im) {
-    // 1) same photo as the homepage (f), or img/activities/<slug>.webp if no f  ->  2) img/activities/<slug>.webp  ->  3) empty frame
+    // 1) same photo as the homepage (f), or img/experience/<slug>.webp if no f  ->  2) img/experience/<slug>.webp  ->  3) empty frame
     // lazy images stay at opacity:0 until they get .is-loaded (style.css);
     // these cards are built after the page scripts that normally add it
     im.addEventListener("load", function () { im.classList.add("is-loaded"); });
@@ -132,7 +132,7 @@
     im.addEventListener("error", function () {
       var a = byName[im.closest(".xp-card").getAttribute("data-slug")];
       stage++;
-      if (stage === 1 && a.f) im.src = "img/activities/" + slug(a.n) + ".webp";
+      if (stage === 1 && a.f) im.src = "img/experience/" + slug(a.n) + ".webp";
       else im.remove(); // no photo yet: leave the empty frame
     });
   });
@@ -167,27 +167,9 @@
   observeAll();
 
   /* ---------- Details open on their own page (activity.html) ---------- */
-  // remember where the visitor was, so Back lands on the same spot
-  function remember() {
-    var t = document.getElementById("experience-rates-track");
-    try { sessionStorage.setItem("dhkReturn", JSON.stringify({ p: location.pathname, y: window.scrollY, x: t ? t.scrollLeft : 0 })); } catch (e) {}
-  }
-  document.addEventListener("click", function (e) { if (e.target.closest("a.xp-btn")) remember(); }, true);
-  window.addEventListener("load", function () {
-    var saved = null, navEntry = window.performance && performance.getEntriesByType("navigation")[0];
-    try { saved = JSON.parse(sessionStorage.getItem("dhkReturn")); } catch (e) {}
-    if (!saved || !navEntry || navEntry.type !== "back_forward" || saved.p !== location.pathname) return;
-    setTimeout(function () {
-      var t = document.getElementById("experience-rates-track");
-      if (t) t.scrollLeft = saved.x;
-      window.scrollTo({ top: saved.y, behavior: "instant" });
-    }, 60);
-  });
-
   function openFromCard(c) {
-    remember();
     document.body.classList.add("is-leaving");
-    setTimeout(function () { window.location.href = "activity.html?a=" + c.getAttribute("data-slug"); }, 220);
+    setTimeout(function () { window.location.href = "activity.html?a=" + c.getAttribute("data-slug"); }, 260);
   }
 
   /* ---------- Homepage "Experience" teaser: a horizontal, scroll-snap

@@ -73,17 +73,23 @@ img { display: block; max-width: 100%; }
    script.js / book-now.js. Pure opacity + transform (GPU-friendly) so it
    stays smooth with no jank/lag.
    ========================================================================== */
-html.is-preload body { opacity: 0; }
-body {
-  opacity: 1;
-  /* NOTE: intentionally no "transform" on <body> — a transform here would make
-     it the containing block for any position:fixed descendant (like our
-     navbar), breaking "stick to the viewport" and causing the header to
-     scroll away instead of staying pinned. Opacity-only fade avoids that. */
-  transition: opacity .22s cubic-bezier(.4,0,.2,1);
+/* Page switch: white fade out before leaving, fade in on arrival. */
+html.is-preload { background: #fff; }
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 99990;
+  background: #fff;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .35s ease, visibility 0s linear .35s;
 }
-/* JS adds this right before navigating to the next page */
-body.is-leaving { opacity: 0; pointer-events: none; }
+html.is-preload body::before { opacity: 1; visibility: visible; transition: none; }
+body.is-leaving::before { opacity: 1; visibility: visible; transition: opacity .25s ease; }
+@media (prefers-reduced-motion: reduce) { body::before, body.is-leaving::before { transition: none; } }
+body.is-leaving { pointer-events: none; }
 
 /* Quick, smooth fade-in for lazy-loaded images (see script.js) — hidden
    until loaded, then a short 300ms fade rather than an abrupt pop. Kept
@@ -1417,28 +1423,8 @@ body, .site-shell, .site-header, button, input, textarea { font-family: "DM Sans
 /* "Explore Rasdhoo" CTA, overlaid inside the slideshow photos (not tied to
    any one slide — sits above all 3 so it reads correctly regardless of
    which photo is currently showing). Right-aligned so it never collides
-   with the centered dots. Pulsing "wave" rings (like sonar/ripples)
-   expand outward from the pill on a loop to draw the eye to it. */
+   with the centered dots. (The looping "wave" rings were removed.) */
 .slideshow-explore-cta { position: absolute; right: clamp(1.2rem, 3vw, 2rem); bottom: 1.3rem; z-index: 2; }
-.slideshow-explore-cta::before,
-.slideshow-explore-cta::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  border: 1.5px solid rgba(255,255,255,.85);
-  pointer-events: none;
-  animation: slideshowCtaWave 2.6s ease-out infinite;
-}
-.slideshow-explore-cta::after { animation-delay: 1.3s; }
-@keyframes slideshowCtaWave {
-  0%   { transform: scale(1);    opacity: .65; }
-  70%  { transform: scale(1.35); opacity: 0; }
-  100% { transform: scale(1.35); opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .slideshow-explore-cta::before, .slideshow-explore-cta::after { animation: none; display: none; }
-}
 @media (max-width: 640px) { .slideshow-explore-cta { right: clamp(1rem, 4vw, 1.4rem); bottom: 1.1rem; } }
 @media (prefers-reduced-motion: reduce) {
   .slideshow-top-loader-fill { transition: none !important; width: 100% !important; }
@@ -2812,3 +2798,14 @@ a.room-carousel-meta-link:focus-visible strong { text-decoration-color: var(--br
   background: var(--brass) !important;
   color: #fff !important;
 }
+
+/* Back / Forward fade: out to white, then in — same timing as the click transition. */
+@view-transition { navigation: auto; }
+::view-transition { background: #fff; }
+::view-transition-group(root) { animation: none; }
+::view-transition-old(root) { mix-blend-mode: normal; animation: dhk-vt-out .25s ease both; }
+::view-transition-new(root) { mix-blend-mode: normal; animation: dhk-vt-in .35s ease .25s both; }
+@keyframes dhk-vt-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes dhk-vt-in { from { opacity: 0; } to { opacity: 1; } }
+html.vt-back body::before { display: none; }
+@media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } ::view-transition-old(root) { opacity: 0; } }

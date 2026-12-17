@@ -1,5 +1,5 @@
 /* Activity detail page (activity.html?a=<slug>). Data comes from activity-data.js.
-   Photos: img/activities/<slug>.webp (hero), <slug>-2/-3/-4.webp (rows, optional). */
+   Photos: img/experience/<slug>.webp (hero), <slug>-2/-3/-4.webp (rows, optional). */
 (function () {
   var DATA = window.DHK_ACTIVITIES || [];
   var CAT = { snorkel: "Snorkeling", fishing: "Fishing", evening: "Cruise & Dining", trips: "Day Trips" };
@@ -24,7 +24,7 @@
     return '<img decoding="async" alt="' + alt + '" src="' + list[0] + '" data-next="' + list.slice(1).join("|") + '" />';
   }
   function photos(n) {
-    var base = "img/activities/" + slug(a.n);
+    var base = "img/experience/" + slug(a.n);
     return [n ? base + "-" + n + ".webp" : "", base + ".webp", a.f];
   }
 
@@ -55,7 +55,7 @@
       '<section class="ap-others ap-rise"><span class="ap-eyebrow">Experiences</span><h2>Other Experiences</h2>' +
         '<div class="ap-slider"><button type="button" class="ap-arrow" data-dir="-1" aria-label="Previous">&#8249;</button>' +
         '<div class="ap-track">' + others.map(function (o) {
-          return '<article class="xp-card is-in"><div class="xp-media">' + img(["img/activities/" + slug(o.n) + ".webp", o.f], o.n) + '</div>' +
+          return '<article class="xp-card is-in"><div class="xp-media">' + img(["img/experience/" + slug(o.n) + ".webp", o.f], o.n) + '</div>' +
             '<div class="xp-body"><h3>' + o.n + '</h3><p>' + o.x + '</p><a class="xp-btn" href="activity.html?a=' + slug(o.n) + '">More Details</a></div></article>';
         }).join("") + "</div>" +
         '<button type="button" class="ap-arrow" data-dir="1" aria-label="Next">&#8250;</button></div></section>' +

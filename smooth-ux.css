@@ -189,63 +189,57 @@ input[type="button"], input[type="submit"] {
 }
 
 /* ==========================================================================
-   LOADING SKELETONS — gray wireframe placeholders (matches the sample).
-   - img.sk-pending: an image that is still loading shows a gray block.
-   - #sk-page: a wireframe page shell shown until the page has loaded.
+   LOADING SKELETONS — white placeholders.
+   - img.sk-pending: an image that is still loading shows a white block.
    ========================================================================== */
 img.sk-pending {
-  background-color: #d1d6d5 !important;
+  background-color: #fff !important;
   color: transparent;
 }
-#sk-page {
-  position: fixed;
-  inset: 0;
-  z-index: 99999;
-  background: #fff;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: clamp(16px, 4vw, 48px);
-  box-sizing: border-box;
-  overflow: hidden;
-  transition: opacity 0.35s ease;
+
+/* No fade-ins when a page opens: header and images appear at once. */
+.site-header .brand-mark,
+.site-header .desktop-nav > *,
+.site-header .header-cta { opacity: 1 !important; transition: none !important; }
+img[loading="lazy"], img.fade-load { opacity: 1 !important; transition: none !important; }
+
+/* No brown outline when a button is clicked or tapped. Keyboard users (Tab) still get a focus ring. */
+html:not(.using-keyboard) :is(button, a, select, summary, [role="button"], .op-date, input[type="button"], input[type="submit"]):is(:focus, :focus-visible) { outline: none !important; }
+html:not(.using-keyboard) :is(button, select, .op-date, .op-extra-add):focus { box-shadow: none !important; }
+html { -webkit-tap-highlight-color: transparent; }
+
+/* mobile: slightly smaller text and buttons (everything is rem-based) */
+@media (max-width: 640px) { html { font-size: 92%; } }
+
+/* picture holders are white while the photo is still loading (heroes stay dark: white text sits on them) */
+.xp-media, .ar-media, .ar-modal-media, .ap-row-media, .card-image-wrap, .gallery-item,
+.gallery-full-grid-captioned .gallery-item-media, .room-gallery-frame,
+.bk-room-img-wrap, .bk-act .bk-room-img-wrap,
+.op-section .op-photo, .op-section .op-act-photo { background: #fff !important; }
+
+/* big banners stay dark while loading so the white menu stays readable */
+.room-hero { background: #17232a; }
+.room-hero img.sk-pending { background-color: #17232a !important; }
+.site-header img.sk-pending, .site-footer-v2 img.sk-pending { background-color: transparent !important; }
+
+/* mobile menu: "About" sits closer to the header */
+@media (max-width: 900px) { html body .mobile-menu .mobile-menu-inner { padding-top: 84px !important; } }
+
+/* Highlights + Why Choose Us cards: slide in sideways, never upward */
+html body #highlights :is(.stay-card, .gallery-item).reveal,
+html body #why-choose-us .stay-card.reveal { transform: translateX(48px) !important; transition: opacity .8s cubic-bezier(.22,.68,0,1), transform .8s cubic-bezier(.22,.68,0,1) !important; }
+html body #highlights :is(.stay-card, .gallery-item).reveal.is-visible,
+html body #why-choose-us .stay-card.reveal.is-visible { transform: translateX(0) !important; }
+@media (prefers-reduced-motion: reduce) {
+  html body #highlights :is(.stay-card, .gallery-item).reveal,
+  html body #why-choose-us .stay-card.reveal { transform: none !important; transition: none !important; }
 }
-#sk-page.sk-done { opacity: 0; pointer-events: none; }
-.sk-frame {
-  width: min(100%, 720px);
-  min-height: calc(100vh - 2 * clamp(16px, 4vw, 48px));
-  border: 1px solid #c4c9c8;
-  border-radius: 28px;
-  padding: clamp(16px, 3vw, 28px);
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+/* phones: these are swipe strips, so the next card must already be showing at the edge */
+@media (max-width: 640px) {
+  html body #highlights :is(.stay-card, .gallery-item).reveal,
+  html body #why-choose-us .stay-card.reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
 }
-.sk-b { background: #d1d6d5; border-radius: 12px; }
-.sk-hero { height: clamp(180px, 38vh, 340px); }
-.sk-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
-.sk-stack { display: flex; flex-direction: column; gap: 12px; }
-.sk-pill { height: 22px; border-radius: 999px; background: #d1d6d5; }
-.sk-cta { height: 56px; }
-.sk-mid {
-  display: flex;
-  gap: 20px;
-  align-items: center;
-  border-top: 1px solid #c4c9c8;
-  border-bottom: 1px solid #c4c9c8;
-  padding: 20px 0;
-}
-.sk-circle {
-  width: clamp(56px, 9vw, 80px);
-  height: clamp(56px, 9vw, 80px);
-  border-radius: 50%;
-  background: #d1d6d5;
-  flex: none;
-}
-.sk-lines { flex: 1; display: flex; flex-direction: column; gap: 12px; }
-.sk-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
-.sk-bottom .sk-img { height: clamp(140px, 26vh, 240px); }
-@media (max-width: 560px) {
-  .sk-row, .sk-bottom { grid-template-columns: 1fr; }
-}
+
+/* "Explore Rasdhoo" on the slideshow: white outline only, no fill */
+html body .slide-cta.slideshow-explore-cta { background: transparent !important; border: 1.5px solid #fff !important; color: #fff !important; box-shadow: none !important; }
+html body .slide-cta.slideshow-explore-cta:hover { background: rgba(255,255,255,.14) !important; }

@@ -103,6 +103,8 @@ a.room-meta-item-link:focus-visible strong { text-decoration-color: var(--brass)
 .room-offers-grid .offer-card {
   flex: 1 1 320px;
   max-width: 480px;
+  border-radius: 16px;
+  overflow: hidden;
 }
 @media (max-width: 640px) {
   .room-offers-grid .offer-card { flex: 1 1 100%; max-width: none; }

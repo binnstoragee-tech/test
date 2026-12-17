@@ -13,7 +13,7 @@
   // PRICING: every activity now has ONE flat price per person (no 1 pax / 2 pax / 3+ pax discount).
   // The old tiered prices were [1 pax, 2 pax, 3+ pax]: 1 Spot Snorkeling [40,38,35]; 3 Spot Snorkeling [85,85,75]; Manta Snorkeling [90,80,70]; Turtle Snorkeling [55,50,45]; Night Fishing with BBQ Dinner [65,60,55]; Day Fishing with BBQ Dinner [65,60,55]; Sunset Cruise [85,80,70]; Beach Dinner [100,85,75]; Sandbank Dinner [150,120,100]; Sandbank Full Day Trip [60,50,40]
   // To bring tiers back for an activity, replace its  g: X  with  t: [1pax, 2pax, 3+pax]  (the site code still supports it).
-  // f = fallback photo already on the site (used until img/activities/<slug>.webp exists)
+  // f = fallback photo already on the site (used until img/experience/<slug>.webp exists)
   // x = card description   l = extra line on the activity page   t = [1 pax, 2 pax, 3+ pax]   g = group-only price (per person)   gl = price label   note = pax rule
   window.DHK_ACTIVITIES = [
     { n: "1 Spot Snorkeling", x: "New to snorkeling or short on time? Slip into the clear water with our guide at one beautiful reef spot, and take home GoPro photos and videos.", l: "It is an easy first taste of the Maldives underwater, with gear, water and a towel all ready for you.", f: "img/experience/1-spot.webp", c: "snorkel", d: "45 min", g: 40, i: ["Snorkel Gear", "Water", "Towel", "Guide", "GoPro Pics & Vids"], feat: true },

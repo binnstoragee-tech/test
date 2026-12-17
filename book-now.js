@@ -7,7 +7,7 @@
      fades this page IN on load, and fades OUT before navigating to another
      page (e.g. tapping the logo or a nav link back to index.html).
      ========================================================================== */
-  var PAGE_TRANSITION_MS = 220;
+  var PAGE_TRANSITION_MS = 260;
 
   window.requestAnimationFrame(function () {
     window.requestAnimationFrame(function () {
@@ -20,6 +20,7 @@
     if (!link) return;
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     if (link.target && link.target !== "_self") return;
+    if (link.hasAttribute("download") || link.protocol === "blob:") return; /* file saves are not page switches */
 
     var href = link.getAttribute("href");
     if (!href || href.charAt(0) === "#") return;
@@ -64,6 +65,47 @@
       try { window.parent.postMessage({ type: "dhk-close-booking" }, window.location.origin); } catch (e) {}
     });
   }
+
+  /* tell the drawer when the "One step left" screen is showing, so it can hide its X */
+  (function () {
+    var done = document.getElementById("bk-success");
+    if (!done || !window.ResizeObserver || window.parent === window) return;
+    new ResizeObserver(function () {
+      window.parent.postMessage({ type: "bk-send-screen", on: done.offsetHeight > 0 }, "*");
+    }).observe(done);
+  })();
+
+  /* ---------- unsaved-input tracking: the drawer asks "Discard or continue?" before closing ---------- */
+  (function () {
+    var formEl = document.getElementById("bk-form");
+    var doneEl = document.getElementById("bk-success");
+    if (!formEl) return;
+    var lastDirty = null;
+    function val(id) { var el = document.getElementById(id); return el ? String(el.value || "").trim() : ""; }
+    function isDirty() {
+      if (doneEl && doneEl.offsetHeight > 0) return false;      /* inquiry already sent */
+      return !!(val("bk-name") || val("bk-email") || val("bk-phone") || val("bk-arrival") || val("bk-departure") ||
+        document.querySelector(".op-extra-row"));
+    }
+    function report() {
+      var d = isDirty();
+      if (d === lastDirty) return;
+      lastDirty = d;
+      if (window.parent !== window) { try { window.parent.postMessage({ type: "bk-dirty", dirty: d }, "*"); } catch (e) {} }
+    }
+    formEl.addEventListener("input", report);
+    formEl.addEventListener("change", report);
+    formEl.addEventListener("click", function () { window.setTimeout(report, 0); });
+    window.setTimeout(report, 400);                              /* restored draft */
+    window.setInterval(report, 1500);                            /* safety net (e.g. success screen) */
+    if (window.parent === window) {
+      /* standalone page: the browser's own "leave site?" prompt */
+      window.addEventListener("beforeunload", function (e) {
+        if (!isDirty()) return;
+        e.preventDefault(); e.returnValue = "";
+      });
+    }
+  })();
 
   /* ---------- header + mobile menu (matches script.js on the main site) ---------- */
   var header = document.getElementById("site-header");
@@ -313,7 +355,7 @@
 
   /* date text shown inside the Arrival / Departure fields (times are shown beside the pax field) */
   function triggerText(iso, hhmm) {
-    if (!iso) return "Date";
+    if (!iso) return "Select date";
     var pd = parseISO(iso);
     return String(pd.d).padStart(2, "0") + "-" + String(pd.m + 1).padStart(2, "0") + "-" + pd.y;
   }
@@ -358,7 +400,10 @@
     '<div class="bk-cal-grid" data-cal-grid></div>' +
     '<div class="bk-cal-foot">' +
       '<span class="bk-cal-summary" data-cal-summary aria-live="polite"></span>' +
+      '<span class="bk-cal-actions">' +
       '<button type="button" class="bk-cal-reset" data-cal-reset aria-label="Clear the selected dates"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.5 4.5v4.6h4.6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Reset</button>' +
+      '<button type="button" class="bk-cal-done" data-cal-done>Done</button>' +
+      '</span>' +
     '</div>';
   document.body.appendChild(calPanel);
 
@@ -372,9 +417,9 @@
   /* short status line on the left of the footer: "3 nights", "Now pick your departure"… */
   function calSummaryText() {
     var a = arrivalInput.value, d = departureInput.value;
-    if (isActivity()) return a ? formatDisplayDate(a) : "Select a date";
+    if (isActivity()) { var v = activeCal ? activeCal.hiddenInput.value : a; return v ? formatDisplayDate(v) : "Select a date"; }
     if (!a) return "Select your dates";
-    if (!d) return "Now pick your departure";
+    if (!d) return "Pick departure";
     var pa = parseISO(a), pd = parseISO(d);
     var nights = Math.round((Date.UTC(pd.y, pd.m, pd.d) - Date.UTC(pa.y, pa.m, pa.d)) / 86400000);
     return nights + (nights === 1 ? " night" : " nights");
@@ -382,19 +427,33 @@
 
   var activeCal = null; /* the field-controller currently driving the shared panel */
 
-  function positionCalPanel(triggerEl) {
+  function positionCalPanel(triggerEl, allowScroll) {
     var rect = triggerEl.getBoundingClientRect();
     var gap = 8;
+    var panelWidth = calPanel.offsetWidth || 296;
+    calPanel.style.maxHeight = "";
+    var panelHeight = calPanel.offsetHeight || 320;
+    var spaceBelow = window.innerHeight - rect.bottom - gap - 8;
+    /* always open directly under the date field: first nudge the page up so the
+       whole calendar fits, otherwise let the calendar scroll inside itself */
+    if (allowScroll && panelHeight > spaceBelow) {
+      var delta = Math.min(panelHeight - spaceBelow, Math.max(0, rect.top - 72));
+      if (delta > 0) {
+        window.scrollTo({ top: (window.pageYOffset || document.documentElement.scrollTop) + delta, behavior: "instant" });
+        rect = triggerEl.getBoundingClientRect();
+        spaceBelow = window.innerHeight - rect.bottom - gap - 8;
+      }
+    }
     var top = rect.bottom + gap;
     var left = rect.left;
-    var panelWidth = calPanel.offsetWidth || 296;
     var maxLeft = window.innerWidth - panelWidth - 8;
     if (left > maxLeft) left = Math.max(8, maxLeft);
-    /* not enough room below (e.g. field near the bottom of a short mobile
-       viewport) — open upward instead so the panel stays fully visible */
-    var panelHeight = calPanel.offsetHeight || 320;
-    if (top + panelHeight > window.innerHeight - 8 && rect.top - gap - panelHeight > 8) {
-      top = rect.top - gap - panelHeight;
+    if (panelHeight > spaceBelow) {
+      if (spaceBelow >= 200 || rect.top < panelHeight + 16) {
+        calPanel.style.maxHeight = Math.max(200, spaceBelow) + "px";
+      } else {
+        top = rect.top - gap - panelHeight;       /* no room below at all */
+      }
     }
     calPanel.style.top = top + "px";
     calPanel.style.left = left + "px";
@@ -443,14 +502,14 @@
           if (iso === rangeStart) classes += " is-selected is-range-start";
           else if (iso === rangeEnd) classes += " is-selected is-range-end";
           else if (iso > rangeStart && iso < rangeEnd) classes += " is-range";
-        } else if (iso === selected) classes += " is-selected";
+        } else if (iso === selected || (!isActivity() && rangeStart && !rangeEnd && iso === rangeStart)) classes += " is-selected";
         cellsHtml += '<button type="button" class="' + classes + '" data-iso="' + iso + '"' + (disabled ? " disabled" : "") + '>' + dayNum + "</button>";
       }
       calGridEl.innerHTML = cellsHtml;
 
       var minParsed = parseISO(min);
       calPrevBtn.disabled = (controller.viewY < minParsed.y) || (controller.viewY === minParsed.y && controller.viewM <= minParsed.m);
-      calResetBtn.disabled = !arrivalInput.value && !departureInput.value;
+      calResetBtn.disabled = isActivity() ? !controller.hiddenInput.value : (!arrivalInput.value && !departureInput.value);
       calSummaryEl.textContent = calSummaryText();
     };
 
@@ -466,11 +525,12 @@
       var p = parseISO(base);
       controller.viewY = p.y; controller.viewM = p.m;
       activeCal = controller;
+      calPanel.classList.toggle("is-compact", isActivity());   /* smaller calendar on the activity form so no scrolling is needed */
       controller.render();
       calPanel.classList.add("is-open");
       controller.triggerEl.classList.add("is-open");
       controller.triggerEl.setAttribute("aria-expanded", "true");
-      positionCalPanel(controller.triggerEl);
+      positionCalPanel(controller.triggerEl, true);
       /* recompute once real layout has settled (panel just became visible) */
       window.requestAnimationFrame(function () { positionCalPanel(controller.triggerEl); });
     };
@@ -505,28 +565,44 @@
      valid) in sync every time arrival changes — same rule as before */
   arrivalInput.addEventListener("change", syncDepartureMin);
 
+  /* move the open calendar to another field without closing it (smooth slide) */
+  function switchCal(target) {
+    var prev = activeCal;
+    if (prev && prev !== target) {
+      prev.triggerEl.classList.remove("is-open");
+      prev.triggerEl.setAttribute("aria-expanded", "false");
+    }
+    calPanel.classList.add("is-moving");
+    target.open();
+    window.setTimeout(function () { calPanel.classList.remove("is-moving"); }, 480);
+  }
+
   arrivalTrigger.addEventListener("click", function (event) {
     event.stopPropagation();
     if (activeCal === arrivalCal) { arrivalCal.close(); return; }
-    arrivalCal.open();
+    if (activeCal) switchCal(arrivalCal); else arrivalCal.open();
   });
   departureTrigger.addEventListener("click", function (event) {
     event.stopPropagation();
     if (activeCal === departureCal) { departureCal.close(); return; }
-    departureCal.open();
+    if (activeCal) switchCal(departureCal); else departureCal.open();
   });
 
+  /* picking a date keeps the calendar open so the choice stays visible;
+     it closes with Done, Esc, or a click outside */
   calGridEl.addEventListener("click", function (event) {
     var btn = event.target.closest(".bk-cal-day");
     if (!btn || btn.disabled || !activeCal) return;
     var wasArrival = activeCal === arrivalCal;
     activeCal.setValue(btn.getAttribute("data-iso"));
-    activeCal.close();
-    /* guide the guest into picking the departure date next, same flow as
-       the previous native-picker version */
     if (wasArrival && !isActivity()) {
-      window.setTimeout(function () { departureCal.open(); }, 150);
+      switchCal(departureCal);               /* straight on to the departure date */
+    } else {
+      activeCal.render();
     }
+  });
+  calPanel.querySelector("[data-cal-done]").addEventListener("click", function () {
+    if (activeCal) activeCal.close();
   });
   calPrevBtn.addEventListener("click", function () {
     if (activeCal) activeCal.gotoMonth(activeCal.viewY, activeCal.viewM - 1);
@@ -537,21 +613,26 @@
   /* Reset — clears the chosen date(s) and starts over from Arrival */
   calResetBtn.addEventListener("click", function () {
     if (calResetBtn.disabled) return;
-    if (activeCal) activeCal.close();
+    if (isActivity() && activeCal) { activeCal.setValue(""); activeCal.render(); return; }
     departureCal.setValue("");
     arrivalCal.setValue("");
-    arrivalCal.open();
+    switchCal(arrivalCal);
   });
 
   document.addEventListener("click", function (event) {
     if (!activeCal) return;
-    if (calPanel.contains(event.target) || event.target === arrivalTrigger || event.target === departureTrigger) return;
+    /* composedPath: the clicked day button may already have been re-rendered (detached) by now */
+    var path = event.composedPath ? event.composedPath() : [];
+    if (path.indexOf(calPanel) !== -1 || calPanel.contains(event.target) || event.target === arrivalTrigger || event.target === departureTrigger) return;
+    if (activeCal.triggerEl.contains && activeCal.triggerEl.contains(event.target)) return;
     activeCal.close();
   });
   document.addEventListener("keydown", function (event) {
     if (event.key === "Escape" && activeCal) activeCal.close();
   });
-  window.addEventListener("scroll", function () {
+  window.addEventListener("scroll", function (event) {
+    /* ignore the calendar's own inner scrolling (it would reset its height) */
+    if (event.target === calPanel || (calPanel.contains && event.target instanceof Node && calPanel.contains(event.target))) return;
     if (activeCal) positionCalPanel(activeCal.triggerEl);
   }, { passive: true, capture: true });
   window.addEventListener("resize", function () {
@@ -995,7 +1076,7 @@
       arrival: !!state.arrival,
       departure: isActivity() || nights() > 0,
       room: isActivity() || !!state.room,
-      activity: !isActivity() || (!!curAct() && paxFitsAct(curAct()))
+      activity: !isActivity() || (!!curAct() && allActs().every(paxFitsAct) && extraActs().every(function (x) { return !!dateOf(x); }))
     };
   }
   function updateTotalNote() {
@@ -1004,6 +1085,7 @@
     var n = nights();
     if (isActivity()) {
       var ca = curAct();
+      if (ca && state.pax && extraActs().length) { el.textContent = allActs().length + " activities for " + state.pax + " pax +10% service"; return; }
       el.textContent = ca && state.pax ? rateText(ca) + (ca.gl ? "" : " \u00d7 " + state.pax) + " +10% service" : "Pick your date and group size";
       return;
     }
@@ -1017,6 +1099,10 @@
       if (!checks[k]) { ok = false; if (!first) first = k; }
       var wrap = document.querySelector('[data-op="' + k + '"]');
       if (wrap) wrap.classList.toggle("is-invalid", showErrors && !checks[k]);
+    });
+    /* extra excursion dates: only the empty ones turn red */
+    document.querySelectorAll(".op-extra-date").forEach(function (w) {
+      w.querySelector("button").classList.toggle("is-missing", showErrors && !w.querySelector("input").value);
     });
     var err = document.getElementById("bk-form-error");
     if (err && ok) err.hidden = true;
@@ -1152,11 +1238,14 @@
         "Email: " + (state.email || "\u2014"),
         "Contact: " + (state.phone || "\u2014"),
         "",
-        "Activity: " + (act ? act.n : "\u2014"),
-        "Date: " + (state.arrival ? formatFullDate(state.arrival) : "\u2014"),
+        "Activity: " + (act ? actNames() : "\u2014"),
+        (extraActs().length ? "" : "Date: " + (state.arrival ? formatFullDate(state.arrival) : "\u2014") + "\n") +
         "Number of pax: " + (state.pax ? paxText() : "\u2014")
       ];
-      if (act && state.pax) al.push("Rate: " + rateText(act));
+      if (act && state.pax) {
+        if (extraActs().length) allActs().forEach(function (x, i) { al.push("Activity " + (i + 1) + ": " + actLine(x)); });
+        else al.push("Rate: " + rateText(act));
+      }
       if (totalText()) al.push("Estimated total: " + totalText());
       al.push("", "Please let me know if this is available. Thank you!");
       return al.join("\n");
@@ -1181,6 +1270,15 @@
     return lines.join("\n");
   }
 
+  /* short greeting for WhatsApp; the full details are in the booking summary PDF */
+  function buildWhatsappGreeting() {
+    var firstName = (state.name || "").trim().split(/\s+/)[0];
+    var about = "a stay";
+    if (isActivity()) about = extraActs().length ? "some excursions" : curAct() ? actNames() : "an excursion";
+    return "Hi! " + (firstName ? "This is " + firstName + ". " : "") +
+      "I'd like to inquire about " + about + " at Dhaankolhu Rasdhoo Island. Here's my booking summary.";
+  }
+
   var formStepBeforeSuccess = 1;
   /* Back from the "One step left" screen: same restore the rail tab uses */
   function backToForm() {
@@ -1196,14 +1294,22 @@
   /* ---------- booking summary download (required before WhatsApp) ---------- */
   var summaryBtn = document.getElementById("bk-download-summary");
   var downloadHint = document.getElementById("bk-download-hint");
+  var ICON_DOWNLOAD = '<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/>';
+  var ICON_VIEW = '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>';
+  var summaryBlob = null;
   function updateWhatsappLock() {
     if (!whatsappLink) return;
     whatsappLink.classList.toggle("is-locked", !pdfDownloaded);
     whatsappLink.setAttribute("aria-disabled", pdfDownloaded ? "false" : "true");
     if (downloadHint) {
       downloadHint.textContent = pdfDownloaded
-        ? "Summary downloaded. Send it on WhatsApp and attach the file in the chat."
-        : "Download the summary first, then send it on WhatsApp.";
+        ? "Downloaded. Attach this file on WhatsApp."
+        : "Download first, then send it on WhatsApp.";
+    }
+    /* once saved, the same button reviews the file */
+    if (summaryBtn) {
+      summaryBtn.querySelector("span").textContent = pdfDownloaded ? "View booking summary" : "Download booking summary";
+      summaryBtn.querySelector("svg").innerHTML = pdfDownloaded ? ICON_VIEW : ICON_DOWNLOAD;
     }
   }
   /* ---------- Booking Inquiry PDF (matches the approved letterhead template) ---------- */
@@ -1336,16 +1442,19 @@
     pdfLine(c, L, R, fy(0.318), "#cfcfcf", 0.8);
     pdfWrite(c, L, fy(0.343), (isActivity() ? "ACTIVITY SUMMARY" : "BOOKING SUMMARY"), 10, "#6b7377", "bold");
 
+    /* one row per chosen activity, each with its own rate */
+    var chosen = isActivity() ? allActs() : [];
     var rows = isActivity() ? [
-      ["NAME", f["Name"]],
-      ["ACTIVITY", f["Activity"]],
+      ["NAME", f["Name"]]].concat(
+      chosen.map(function (x, i) {
+        return [chosen.length > 1 ? "ACTIVITY " + (i + 1) : "ACTIVITY", actLine(x)];
+      }), [
       ["DATE", f["Date"]],
       ["NUMBER OF PAX", f["Number of pax"]],
-      ["RATE", f["Rate"]],
       ["EMAIL", f["Email"]],
       ["CONTACT", f["Contact"]],
       ["ESTIMATED TOTAL", f["Estimated total"] || "To be confirmed"]
-    ] : [
+    ]) : [
       ["NAME", f["Name"]],
       ["CHECK-IN", f["Check-in"]],
       ["CHECK-OUT", f["Check-out"]],
@@ -1356,8 +1465,9 @@
       ["CONTACT", f["Contact"]],
       ["ESTIMATED TOTAL", f["Estimated total"] || "To be confirmed"]
     ];
+    if (chosen.length > 1) rows = rows.filter(function (r) { return r[0] !== "DATE"; });   /* dates are on each activity row */
     var splitX = 222;
-    var top = fy(0.364), rowH = Math.round(H * 0.0455);
+    var top = fy(0.364), rowH = Math.min(Math.round(H * 0.0455), Math.floor(H * 0.41 / rows.length));
     var bottom = top - rowH * rows.length;
 
     rows.forEach(function (row, i) {
@@ -1376,11 +1486,14 @@
     rows.forEach(function (row, i) {
       var yMid = top - rowH * i - rowH / 2 - 4;
       var isTotal = i === rows.length - 1;
-      pdfWrite(c, L + 12, yMid, row[0], 9, "#6b7377", "bold");
-      pdfWrite(c, splitX + 12, yMid - (isTotal ? 1 : 0), row[1] || "-", isTotal ? 13 : 11, "#17232a", isTotal ? "bold" : "regular");
+      pdfWrite(c, L + 12, yMid, row[0], 8, "#6b7377", "bold");
+      var text = row[1] || "-", size = isTotal ? 11 : 9.5, style = isTotal ? "bold" : "regular";
+      /* shrink long values so they never cross the table border */
+      while (size > 6 && pdfWidth(text, size, style) * 1.08 > R - splitX - 24) size -= 0.5;
+      pdfWrite(c, splitX + 12, yMid, text, size, "#17232a", style);
     });
 
-    var n1 = fy(0.80);
+    var n1 = Math.min(fy(0.80), bottom - 24);
     pdfWrite(c, L, n1, "We'll confirm the details with you on WhatsApp.", 9.5, "#6b7377", "italic");
     pdfWrite(c, L, n1 - 22, "This is an inquiry, not a charge - our island team will follow up on WhatsApp to confirm availability", 9.5, "#6b7377", "italic");
     pdfWrite(c, L, n1 - 35, "before anything is booked.", 9.5, "#6b7377", "italic");
@@ -1410,9 +1523,70 @@
     }
     pdfDownloaded = true;
     updateWhatsappLock();
+    summaryBlob = blob;
   }
 
-  if (summaryBtn) summaryBtn.addEventListener("click", downloadSummary);
+  /* ---------- review the saved summary on screen (pdf.js draws it, so it works on phones too) ---------- */
+  var PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+  var viewer = null;
+  function loadPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve();
+    return new Promise(function (res, rej) {
+      var el = document.createElement("script");
+      el.src = PDFJS + "pdf.min.js";
+      el.onload = function () { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.js"; res(); };
+      el.onerror = function () { el.remove(); rej(new Error("pdf.js")); };
+      document.head.appendChild(el);
+    });
+  }
+  function closeViewer() { if (viewer) viewer.classList.remove("is-open"); }
+  function viewSummary() {
+    if (!viewer) {
+      viewer = document.createElement("div");
+      viewer.className = "bk-pdfview";
+      viewer.setAttribute("role", "dialog");
+      viewer.setAttribute("aria-modal", "true");
+      viewer.setAttribute("aria-label", "Booking summary");
+      viewer.innerHTML = '<div class="bk-pdfview-bar"><strong>Booking summary</strong><button type="button" aria-label="Close">\u00d7</button></div><div class="bk-pdfview-body"></div>';
+      viewer.querySelector("button").addEventListener("click", closeViewer);
+      viewer.addEventListener("click", function (e) { if (e.target === viewer || e.target.className === "bk-pdfview-body") closeViewer(); });
+      document.addEventListener("keydown", function (e) {
+        if (e.key !== "Escape" || !viewer.classList.contains("is-open")) return;
+        e.stopImmediatePropagation();   /* close the preview, not the whole drawer */
+        closeViewer();
+      }, true);
+      document.body.appendChild(viewer);
+    }
+    var body = viewer.querySelector(".bk-pdfview-body");
+    body.innerHTML = '<p>Loading\u2026</p>';
+    viewer.classList.add("is-open");
+    var blob = summaryBlob;
+    loadPdfJs()
+      .then(function () { return blob.arrayBuffer(); })
+      .then(function (data) { return window.pdfjsLib.getDocument({ data: data, isEvalSupported: false }).promise; })
+      .then(function (pdf) { return pdf.getPage(1); })
+      .then(function (page) {
+        var width = Math.min(body.clientWidth - 24, 640);
+        var view = page.getViewport({ scale: width / page.getViewport({ scale: 1 }).width * Math.min(window.devicePixelRatio || 1, 2) });
+        var canvas = document.createElement("canvas");
+        canvas.width = view.width;
+        canvas.height = view.height;
+        canvas.style.width = width + "px";
+        return page.render({ canvasContext: canvas.getContext("2d"), viewport: view }).promise.then(function () {
+          body.innerHTML = "";
+          body.appendChild(canvas);
+        });
+      })
+      .catch(function () {
+        /* offline / blocked library: let the browser open the file itself */
+        var url = URL.createObjectURL(blob);
+        body.innerHTML = '<p><a href="' + url + '" target="_blank" rel="noopener">Open the summary</a></p>';
+      });
+  }
+
+  if (summaryBtn) summaryBtn.addEventListener("click", function () {
+    if (pdfDownloaded && summaryBlob) viewSummary(); else downloadSummary();
+  });
   if (whatsappLink) {
     whatsappLink.addEventListener("click", function (event) {
       if (pdfDownloaded) return;
@@ -1427,7 +1601,7 @@
 
   function showSuccess() {
     clearDraft();
-    var message = buildInquiryMessage();
+    var message = buildWhatsappGreeting();
     var encoded = encodeURIComponent(message);
     var deepLink = "https://wa.me/" + WHATSAPP_NUMBER_RAW + "?text=" + encoded;
     whatsappLink.href = deepLink;
@@ -1461,6 +1635,7 @@
       if (err) err.hidden = false;
       var key = validateStep.firstInvalid;
       var wrap = key && document.querySelector('[data-op="' + key + '"]');
+      if (wrap && key === "activity") wrap = wrap.querySelector(".op-date.is-missing") || wrap;
       if (wrap) {
         var top = wrap.getBoundingClientRect().top + window.pageYOffset - 120;
         window.scrollTo({ top: top, behavior: "smooth" });
@@ -1507,16 +1682,28 @@
   function actRate(a, p) { return a.t ? a.t[p >= 3 ? 2 : (p === 2 ? 1 : 0)] : a.g; }
   function actTotal(a, p) { return a.gl ? a.g : actRate(a, p) * p; }   /* per-hour boats are priced per hour, not per head */
   function paxFitsAct(a) { var l = actLimits(a); return state.pax >= l.min && state.pax <= l.max; }
-  function chosenName() { var a = curAct(); return isActivity() ? (a ? a.n : "") : (state.room || ""); }
+  /* primary activity + any extra excursions the guest added */
+  function extraActs() { return (state.extraActs || []).map(function (s) { return actBySlug[s]; }).filter(Boolean); }
+  function allActs() { var a = curAct(); return a ? [a].concat(extraActs()) : []; }
+  /* every activity has its own day */
+  function dateOf(a) { return a === curAct() ? (state.arrival || "") : ((state.extraDates || {})[slugOf(a.n)] || ""); }
+  function actLine(a) { return a.n + (state.pax ? " - " + rateText(a) : "") + (extraActs().length && dateOf(a) ? " - " + formatFullDate(dateOf(a)) : ""); }
+  function actNames() { return allActs().map(function (a) { return a.n; }).join(", "); }
+  function chosenName() { return isActivity() ? actNames() : (state.room || ""); }
   function rateText(a) {
     if (a.gl) return "$" + a.g + " per hour";
     return "$" + actRate(a, state.pax || 1) + " per person" + (!a.t && /Min/i.test(a.note || "") ? " (group rate)" : "");
   }
   function totalText() {
     if (isActivity()) {
-      var a = curAct();
-      if (!a || !state.pax) return "";
-      return "$" + actTotal(a, state.pax).toLocaleString() + (a.gl ? " / hour" : "") + " +10% service";
+      var list = allActs();
+      if (!list.length || !state.pax) return "";
+      var fixed = 0, hourly = 0;
+      list.forEach(function (a) { if (a.gl) hourly += a.g; else fixed += actTotal(a, state.pax); });
+      var parts = [];
+      if (fixed) parts.push("$" + fixed.toLocaleString());
+      if (hourly) parts.push("$" + hourly.toLocaleString() + " / hour");
+      return parts.join(" + ") + " +10% service";
     }
     var n = nights();
     return state.room && state.price && n ? "$" + (state.price * n).toLocaleString() + " +tax" : "";
@@ -1526,13 +1713,15 @@
   }
   function activityRows() {
     var a = curAct();
+    var extras = extraActs();
     var r = [
       ["Name", state.name || "\u2014"],
-      ["Activity", a ? a.n : "\u2014"],
+      ["Activity", a ? (extras.length ? actLine(a) : a.n) : "\u2014"]].concat(
+      extras.map(function (x, i) { return ["Activity " + (i + 2), actLine(x)]; }), [
       ["Date", state.arrival ? formatFullDate(state.arrival) : "\u2014"],
       ["Number of pax", state.pax ? paxText() : "\u2014"]
-    ];
-    if (a && state.pax) r.push(["Rate", rateText(a)]);
+    ]);
+    if (a && state.pax && !extras.length) r.push(["Rate", rateText(a)]);
     r.push(["Email", state.email || "\u2014"]);
     if (state.phone) r.push(["Contact number", state.phone]);
     r.push(["Estimated total", totalText() || "\u2014"]);
@@ -1564,7 +1753,7 @@
     setText("bk-head-sub", act
       ? "Pick your day and group size. This is an inquiry, not a charge \u2014 our island team confirms availability on WhatsApp."
       : "Choose your dates and room. This is an inquiry, not a charge \u2014 our island team confirms availability on WhatsApp.");
-    setText("bk-s2-heading", act ? "Date & guests" : "Dates & guests");
+    setText("bk-s2-heading", act ? "Guests" : "Dates & guests");
     setText("bk-arrival-small", act ? "Pick your day" : "Check-in 1:00 PM");
     var arrLab = document.getElementById("bk-arrival-label");
     if (arrLab) arrLab.innerHTML = (act ? "Date" : "Arrival") + " <i>*</i>";
@@ -1619,13 +1808,13 @@
         '<div class="bk-room-price"><span class="bk-act-lab">' + (a.t ? "From" : (a.gl ? "Per hour" : "Per person")) + '</span><strong><span class="bk-act-rate">$' + from + "</span><small>" + (a.gl ? "/hr" : "/person") + "</small></strong></div></div></div>";
     }).join("");
 
-    /* photo: img/activities/<slug>.webp → existing site photo → gradient placeholder */
+    /* photo: img/experience/<slug>.webp → existing site photo → gradient placeholder */
     actGrid.querySelectorAll("img.bk-room-photo").forEach(function (im) {
       var card = im.closest(".bk-act"), s = card.getAttribute("data-act"), a = actBySlug[s], stage = 0;
       im.addEventListener("load", function () { im.classList.add("is-loaded"); });
       im.addEventListener("error", function () { stage++; if (stage === 1 && a.f) im.src = a.f; else im.remove(); });
       im.loading = "lazy";
-      im.src = "img/activities/" + s + ".webp";
+      im.src = "img/experience/" + s + ".webp";
     });
     markActSelected();
   }
@@ -1657,8 +1846,8 @@
     var actNote = document.getElementById("bk-act-note");
     renderActFixed();
     if (!actNote) return;
-    var a = curAct(), msg = "";
-    if (a && state.pax && !paxFitsAct(a)) {
+    var a = allActs().filter(function (x) { return !paxFitsAct(x); })[0], msg = "";
+    if (a && state.pax) {
       var l = actLimits(a);
       msg = state.pax < l.min
         ? a.n + " needs at least " + l.min + " guests \u2014 you have " + state.pax + ". Please increase the number of guests above."
@@ -1708,8 +1897,100 @@
 
   /* ---- deep links: book-now.html?type=activity&activity=<slug> | ?type=stay ---- */
   var actFixed = document.getElementById("bk-act-fixed");
+  /* ---- add more excursions under the main activity card ---- */
+  var extraBox = null;
+  var dateField = document.querySelector('[data-op="arrival"]');   /* moved inside the activity card */
+  function renderExtras() {
+    if (!actFixed) return;
+    if (!extraBox) {
+      extraBox = document.createElement("div");
+      extraBox.className = "op-extra";
+      actFixed.parentNode.insertBefore(extraBox, document.getElementById("bk-act-note"));
+      extraBox.addEventListener("change", function (e) {
+        var day = e.target.getAttribute("data-date");
+        if (day) {
+          state.extraDates = state.extraDates || {};
+          state.extraDates[day] = e.target.value;
+          validateStep();
+          saveDraft();
+          return;
+        }
+        if (e.target.tagName !== "SELECT" || !actBySlug[e.target.value]) return;
+        state.extraActs = (state.extraActs || []).concat(e.target.value);
+        refreshExtras();
+      });
+      function setMenu(menu, open) {
+        menu.classList.toggle("is-open", open);
+        var t = menu.querySelector(".op-extra-add"); if (t) t.setAttribute("aria-expanded", open ? "true" : "false");
+      }
+      document.addEventListener("click", function (e) {
+        var m = extraBox && extraBox.querySelector(".op-extra-menu.is-open");
+        if (m && !m.contains(e.target)) setMenu(m, false);
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key !== "Escape") return;
+        var m = extraBox && extraBox.querySelector(".op-extra-menu.is-open");
+        if (m) { setMenu(m, false); m.querySelector(".op-extra-add").focus(); }
+      });
+      extraBox.addEventListener("click", function (e) {
+        var tog = e.target.closest(".op-extra-add");
+        if (tog) { var menu = tog.parentNode; setMenu(menu, !menu.classList.contains("is-open")); return; }
+        var opt = e.target.closest("[data-add]");
+        if (opt && actBySlug[opt.getAttribute("data-add")]) {
+          state.extraActs = (state.extraActs || []).concat(opt.getAttribute("data-add"));
+          refreshExtras();
+          return;
+        }
+        var b = e.target.closest("[data-remove]");
+        if (!b) return;
+        if (state.extraDates) delete state.extraDates[b.getAttribute("data-remove")];
+        state.extraActs = state.extraActs.filter(function (s) { return s !== b.getAttribute("data-remove"); });
+        refreshExtras();
+      });
+    }
+    if (!curAct()) { extraBox.innerHTML = ""; return; }
+    var taken = allActs();
+    var rows = extraActs().map(function (a) {
+      return '<div class="op-extra-row"><div><h4>' + esc(a.n) + '</h4><span class="op-extra-time">' + CLOCK_SVG + esc(a.d) + (a.note ? " \u00b7 " + esc(a.note) : "") + '</span></div>' +
+        '<div class="op-extra-date"><button type="button" class="op-date" data-empty="' + !dateOf(a) + '" aria-haspopup="dialog" aria-expanded="false">' + triggerText(dateOf(a)) + '</button>' +
+        '<input type="hidden" data-date="' + slugOf(a.n) + '" value="' + dateOf(a) + '" /></div>' +
+        '<strong>' + esc(rateText(a)) + '</strong>' +
+        '<button type="button" data-remove="' + slugOf(a.n) + '" aria-label="Remove ' + esc(a.n) + '">\u00d7</button></div>';
+    }).join("");
+    var options = ACTS.filter(function (a) { return taken.indexOf(a) === -1; }).map(function (a) {
+      var from = a.t ? Math.min.apply(null, a.t) : a.g;
+      return '<button type="button" class="op-extra-opt" role="option" data-add="' + slugOf(a.n) + '"><span>' + esc(a.n) + '</span><em>$' + from + (a.gl ? " / hr" : " / person") + '</em></button>';
+    }).join("");
+    var html = rows + (options ? '<div class="op-extra-menu"><button type="button" class="op-extra-add" aria-haspopup="listbox" aria-expanded="false"><span>+ Add another excursion</span>' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
+      '<div class="op-extra-list" role="listbox"><div class="op-extra-list-in">' + options + '</div></div></div>' : "");
+    if (extraBox.getAttribute("data-html") === html) return;
+    if (activeCal && extraBox.contains(activeCal.triggerEl)) activeCal.close();
+    extraBox.innerHTML = html;
+    extraBox.setAttribute("data-html", html);
+    extraBox.querySelectorAll(".op-extra-date").forEach(function (wrap) {
+      var btn = wrap.querySelector("button");
+      var cal = createCalendar({ triggerEl: btn, hiddenInput: wrap.querySelector("input"), min: todayStr });
+      btn.addEventListener("click", function (event) {
+        event.stopPropagation();
+        if (activeCal === cal) { cal.close(); return; }
+        if (activeCal) activeCal.close();
+        cal.open();
+      });
+    });
+  }
+  function refreshExtras() {
+    updateActNote();
+    updateTicket("room");
+    updateTicket("total");
+    updateTotalNote();
+    validateStep();
+    saveDraft();
+  }
+
   function renderActFixed() {
     if (!actFixed) return;
+    renderExtras();
     var a = curAct();
     if (!a) { actFixed.innerHTML = ""; actFixed.removeAttribute("data-slug"); return; }
     var s = slugOf(a.n), from = a.t ? Math.min.apply(null, a.t) : a.g;
@@ -1727,8 +2008,10 @@
         '</div>';
       var im = actFixed.querySelector("img"), stage = 0;
       im.addEventListener("error", function () { stage++; if (stage === 1 && a.f) im.src = a.f; else im.remove(); });
-      im.src = "img/activities/" + s + ".webp";
+      im.src = "img/experience/" + s + ".webp";
     }
+    var info = actFixed.querySelector(".op-act-info");
+    if (dateField && dateField.parentNode !== info) info.appendChild(dateField);
     actFixed.querySelector(".op-act-from").textContent = a.t ? "From" : "";
     actFixed.querySelector(".op-act-rate strong").textContent = rate;
     actFixed.querySelector(".op-act-rate small").textContent = unit;
@@ -1738,7 +2021,21 @@
      the activity is fixed (no room, no departure date) and the rate follows the group size. */
   function handleDeepLink() {
     var q = new URLSearchParams(location.search);
-    if (q.get("type") !== "activity") return;
+    if (q.get("type") !== "activity") {
+      var roomName = q.get("room");
+      if (!roomName) return;
+      var roomCard = Array.prototype.find.call(roomGrid.querySelectorAll(".op-room"), function (card) {
+        return card.getAttribute("data-room") === roomName;
+      });
+      if (!roomCard) return;
+      roomGrid.querySelectorAll(".op-room").forEach(function (card) {
+        var selected = card === roomCard;
+        card.classList.toggle("is-selected", selected);
+        card.setAttribute("aria-pressed", selected ? "true" : "false");
+      });
+      state.room = roomName;
+      return;
+    }
     var slug = q.get("activity") || "";
     if (!actBySlug[slug]) return;   /* unknown activity -> normal stay flow */
     state.actSlug = slug;
