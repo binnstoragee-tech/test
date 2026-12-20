@@ -1529,7 +1529,12 @@ html:not(.is-preload) .site-header .header-cta {
 .op-section .op-room-top em { font-style: normal; font-size: 12.5px; font-weight: 700; color: var(--op-teal); white-space: nowrap; }
 .op-section .op-room-top em small { font-size: 9.5px; font-weight: 600; color: var(--op-muted); }
 .op-section .op-room-desc { margin: 0; font-size: 10.5px; line-height: 1.45; color: var(--op-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.op-section .op-room-body .op-details { align-self: flex-start; margin: 3px 0 0; padding: 0 0 1px; border-bottom: 1px solid #c9c2b0; font-size: 9.5px; letter-spacing: .08em; }
+.op-section .op-room-body .op-details { align-self: flex-end; margin: 10px 0 0; padding: 0 0 1px; border-bottom: 1px solid #c9c2b0; font-size: 9.5px; letter-spacing: .08em; }
+/* all three cards: "More details" sits on the bottom-right line, whatever the description length */
+.op-section .op-room-body { flex: 1; }
+.op-section .op-room-desc { margin-bottom: 10px; }
+html.is-embed .op-room-top { margin-bottom: 10px; }
+.op-section .op-room-body .op-details { margin-top: auto; }
 
 /* enlarged viewer should sit above the fixed header */
 .highlight-expand-overlay { z-index: 2000; }
@@ -1551,7 +1556,17 @@ html:not(.is-preload) .site-header .header-cta {
   .op-section .op-room { flex-direction: row; }
   .op-section .op-media { flex: 0 0 46%; max-width: 210px; }
   .op-section .op-photo { aspect-ratio: 4 / 3; }
-  .op-section .op-room-body { justify-content: center; flex: 1; min-width: 0; }
+  .op-section .op-room-body { justify-content: flex-start; flex: 1; min-width: 0; }
+  /* "More details" drops to the bottom-right corner of the card; the thumbnail strip gets breathing room above the card edge */
+  .op-section .op-room-desc { margin-bottom: 14px; }
+  .op-section .op-room-body .op-details { align-self: flex-end; margin-top: auto; }
+  .op-section .op-angles { padding-bottom: 9px; }
+  /* room name + price + description sit vertically centred in the whole card (all rooms); "More details" is pinned to the bottom-right corner */
+  .op-section .op-room-body { position: relative; justify-content: center; }
+  .op-section .op-room-top { margin-top: 0; }
+  .op-section .op-room-top em { position: absolute; top: 11px; right: 12px; }
+  .op-section .op-room-desc { margin-bottom: 0; }
+  .op-section .op-room-body .op-details { position: absolute; right: 12px; bottom: 11px; margin: 0; }
 }
 @media (max-width: 560px) {
   .op-section .op-head { padding: 16px 16px 13px; }
@@ -2209,6 +2224,20 @@ body.room-viewer-open .site-header #menu-trigger {
 .op-section .op-contact-list a:hover { color: var(--op-gold-dark); }
 .op-section .op-contact-list svg { width: 14px; height: 14px; flex: none; color: var(--op-gold); }
 @media (max-width: 560px) { .op-section .op-contact { flex-direction: column; align-items: flex-start; gap: 8px; } .op-section .op-contact-list { flex-direction: column; gap: 6px; } }
+/* Dhaankolhu logo in the free space on the right of the "Need help?" box (phones only).
+   The white logo file is used as a mask, so it is painted in the site's brass/brown instead of white. */
+.op-section .op-contact-logo { display: none; }
+@media (max-width: 560px) {
+  .op-section .op-contact { position: relative; }
+  /* logo sits on the right, level with the 3 contact lines (bottom-aligned to the list, same height) */
+  .op-section .op-contact-logo { display: block; position: absolute; left: 44%; right: 4px; bottom: 8px; top: auto; width: auto; height: 120px; margin: 0; transform: translateX(14px) scale(1.2); background: var(--op-gold, #b98f5a);
+    -webkit-mask: url("img/logo/logo-white.png") center / contain no-repeat; mask: url("img/logo/logo-white.png") center / contain no-repeat; pointer-events: none; }
+}
+/* "Need help?" block: label and every contact line stay on ONE line each; text scales down on narrow phones */
+@media (max-width: 560px) {
+  .op-section .op-contact-label { white-space: nowrap; font-size: clamp(7.5px, 2.5vw, 9.5px); letter-spacing: clamp(.06em, .5vw, .14em); }
+  .op-section .op-contact-list a, .op-section .op-contact-list span { white-space: nowrap; font-size: clamp(10px, 3.1vw, 12px); gap: 6px; }
+}
 
 /* Extra excursions under "Your activity" */
 .op-extra { display: grid; gap: 10px; margin-top: 10px; }

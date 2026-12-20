@@ -403,3 +403,64 @@
     cards.forEach(function (c) { io.observe(c); });
   } else { revealAll(); }
 })();
+
+
+/* ---------- Mobile auto-play for the homepage carousels ----------
+   Experience (#experience-rates-track) and Accommodation (#rooms-track):
+   on phones/tablets (<= 900px) the carousel advances one card every few
+   seconds and loops back to the first card after the last. It pauses while
+   the visitor is touching/swiping or pressing the arrows (and for a few
+   seconds afterwards), while the carousel is off-screen, and while the tab
+   is hidden. Skipped entirely for "reduce motion". Desktop is unchanged. */
+(function () {
+  var INTERVAL = 4000;      // ms between slides
+  var RESUME_AFTER = 6000;  // ms of calm after the visitor interacts
+  var mobile = window.matchMedia("(max-width: 900px)");
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce) return;
+
+  function autoPlay(track) {
+    if (!track || !window.arSlideBy) return;
+    var inView = false, resumeAt = 0;
+    function hold(ms) { resumeAt = Date.now() + (ms || RESUME_AFTER); }
+
+    ["touchstart", "pointerdown", "wheel", "focusin"].forEach(function (ev) {
+      track.addEventListener(ev, function () { hold(); }, { passive: true });
+    });
+    var wrap = track.closest(".ar-carousel-wrap") || track.parentNode;
+    [].forEach.call(wrap.querySelectorAll(".ar-carousel-arrow"), function (b) {
+      b.addEventListener("click", function () { hold(); });
+    });
+
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (es) {
+        inView = es.some(function (e) { return e.isIntersecting; });
+      }, { threshold: 0.4 }).observe(track);
+    } else { inView = true; }
+
+    function stepSize() {
+      var first = track.querySelector(".ar-card");
+      if (!first) return 0;
+      var cs = getComputedStyle(track);
+      var gap = parseFloat(cs.columnGap || cs.gap || "0") || 0;
+      return first.getBoundingClientRect().width + gap;   // exactly one card
+    }
+
+    window.setInterval(function () {
+      if (!mobile.matches || !inView || document.hidden) return;
+      if (Date.now() < resumeAt) return;
+      var max = track.scrollWidth - track.clientWidth;
+      if (max <= 2) return;                                  // nothing to scroll
+      var w = stepSize();
+      if (!w) return;
+      if (track.scrollLeft >= max - 4) {
+        window.arSlideBy(track, -max);                        // loop back to the first card
+      } else {
+        window.arSlideBy(track, w);                           // next card
+      }
+    }, INTERVAL);
+  }
+
+  autoPlay(document.getElementById("experience-rates-track"));
+  autoPlay(document.getElementById("rooms-track"));
+})();

@@ -1,5 +1,5 @@
 /* Activity detail page (activity.html?a=<slug>). Data comes from activity-data.js.
-   Photos: img/experience/<slug>.webp (hero), <slug>-2/-3/-4.webp (rows, optional). */
+   Photos: img/experience/<slug>.webp (hero). Row icons: img/experience/svg/<slug>-2/-3/-4.svg (optional; png/webp also tried). */
 (function () {
   var DATA = window.DHK_ACTIVITIES || [];
   var CAT = { snorkel: "Snorkeling", fishing: "Fishing", evening: "Cruise & Dining", trips: "Day Trips" };
@@ -25,7 +25,8 @@
   }
   function photos(n) {
     var base = "img/experience/" + slug(a.n);
-    return [n ? base + "-" + n + ".webp" : "", base + ".webp", a.f];
+    /* the small icons (<slug>-2/-3/-4) live in img/experience/svg/ ; the hero photo stays in img/experience/ */
+    return [n ? "img/experience/svg/" + slug(a.n) + "-" + n + ".svg" : "", base + ".webp", a.f];
   }
 
   var rates = a.t
@@ -34,8 +35,7 @@
 
   function row(n, title, body) {
     return '<article class="ap-row ap-rise"><div class="ap-row-media">' + img(photos(n), a.n) + '</div>' +
-      '<div class="ap-row-body"><h3>' + title + '</h3>' + body +
-      '<a class="ap-btn" href="' + inq + '">Inquire Now</a></div></article>';
+      '<div class="ap-row-body"><h3>' + title + '</h3>' + body + '</div></article>';
   }
 
   var others = DATA.filter(function (x) { return x !== a; })
@@ -53,12 +53,12 @@
         row(4, "Good to Know", '<ul><li><span>Duration</span><b>' + time + '</b></li>' + (a.note ? '<li><span>Group size</span><b>' + a.note + '</b></li>' : "") + '<li><span>Category</span><b>' + CAT[a.c] + "</b></li></ul>") +
       "</section>" +
       '<section class="ap-others ap-rise"><span class="ap-eyebrow">Experiences</span><h2>Other Experiences</h2>' +
-        '<div class="ap-slider"><button type="button" class="ap-arrow" data-dir="-1" aria-label="Previous">&#8249;</button>' +
+        '<div class="ap-slider"><button type="button" class="ap-arrow" data-dir="-1" aria-label="Previous"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>' +
         '<div class="ap-track">' + others.map(function (o) {
           return '<article class="xp-card is-in"><div class="xp-media">' + img(["img/experience/" + slug(o.n) + ".webp", o.f], o.n) + '</div>' +
             '<div class="xp-body"><h3>' + o.n + '</h3><p>' + o.x + '</p><a class="xp-btn" href="activity.html?a=' + slug(o.n) + '">More Details</a></div></article>';
         }).join("") + "</div>" +
-        '<button type="button" class="ap-arrow" data-dir="1" aria-label="Next">&#8250;</button></div></section>' +
+        '<button type="button" class="ap-arrow" data-dir="1" aria-label="Next"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></section>' +
     "</div>";
 
   main.querySelectorAll("img").forEach(function (im) {

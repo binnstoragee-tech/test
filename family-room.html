@@ -130,7 +130,7 @@ var done=function(){r.classList.remove("vt-back","is-preload");};v.finished.then
 
       <p class="room-tagline reveal">Where Every Wave Becomes a Family Memory</p>
 
-      <div class="room-gallery">
+      <div class="room-gallery" data-room-desc="The largest of the three, with room enough for the whole family.">
         <div class="room-gallery-frame"><img loading="lazy" decoding="async" data-photos="img/room/family1.webp|img/room/family%20room.webp|img/room/family1.webp" src="img/room/family1.webp" alt="Family Room detail" /></div>
         <div class="room-gallery-frame"><img loading="lazy" decoding="async" data-photos="img/room/family1.webp|img/room/family%20room.webp|img/room/family1.webp" src="img/room/family%20room.webp" alt="Family Room" /></div>
         <div class="room-gallery-frame"><img loading="lazy" decoding="async" data-photos="img/room/family1.webp|img/room/family%20room.webp|img/room/family1.webp" src="img/room/family1.webp" alt="Family Room detail" /></div>
@@ -225,6 +225,30 @@ var done=function(){r.classList.remove("vt-back","is-preload");};v.finished.then
         <div class="footer-v2-legal"><span>Website Designed &amp; Developed by <a href="https://www.adflareph.com/" target="_blank" rel="noopener noreferrer">AdFlare</a></span></div>
       </div>
     </footer>
+  </div>
+
+  <!-- Room photo viewer: opens when a photo in the strip is clicked (driven by room-detail.js) -->
+  <div class="highlight-expand-overlay" id="room-expand-overlay">
+    <div class="highlight-expand-backdrop" id="room-expand-backdrop"></div>
+    <div class="highlight-expand-panel is-static-gallery room-gallery-panel" id="room-expand-panel" role="dialog" aria-modal="true" aria-label="Room photos">
+      <button type="button" class="highlight-expand-close" id="room-expand-close" aria-label="Close">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <div class="highlight-expand-image"><img decoding="async" id="room-expand-img" src="" alt="" /></div>
+      <div class="highlight-expand-content">
+        <h3 class="highlight-expand-title" id="room-expand-title"></h3>
+        <p class="highlight-expand-desc" id="room-expand-desc"></p>
+        <div class="room-expand-thumbs" id="room-expand-thumbs"></div>
+      </div>
+      <div class="highlight-expand-nav" id="room-expand-nav">
+        <button type="button" class="highlight-expand-nav-btn" id="room-expand-prev" aria-label="Previous photo">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <button type="button" class="highlight-expand-nav-btn" id="room-expand-next" aria-label="Next photo">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+    </div>
   </div>
 
   <script src="room-detail.js"></script>

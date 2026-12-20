@@ -42,12 +42,14 @@
    Runs in the capture phase, so the card's own "no photo" fallback only fires after all of them fail. */
 (function () {
   var EXT = ["webp", "jpg", "jpeg", "png", "jfif", "JPG", "JPEG", "PNG"];
+  var ICON_EXT = ["svg", "png", "webp", "jpg", "jpeg"]; /* files inside img/experience/svg/ */
   document.addEventListener("error", function (e) {
     var im = e.target;
     if (!im || im.tagName !== "IMG") return;
     var m = /^(img\/experience\/[^?#]+)\.(\w+)$/.exec(im.getAttribute("src") || "");
     if (!m) return;
-    var next = EXT[EXT.indexOf(m[2]) + 1];
+    var list = m[1].indexOf("img/experience/svg/") === 0 ? ICON_EXT : EXT;
+    var next = list[list.indexOf(m[2]) + 1];
     if (!next) return;
     e.stopImmediatePropagation();
     im.src = m[1] + "." + next;

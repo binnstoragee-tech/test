@@ -243,3 +243,12 @@ html body #why-choose-us .stay-card.reveal.is-visible { transform: translateX(0)
 /* "Explore Rasdhoo" on the slideshow: white outline only, no fill */
 html body .slide-cta.slideshow-explore-cta { background: transparent !important; border: 1.5px solid #fff !important; color: #fff !important; box-shadow: none !important; }
 html body .slide-cta.slideshow-explore-cta:hover { background: rgba(255,255,255,.14) !important; }
+
+/* ---------- Phones: footer copyright + credit centred ----------
+   Text stays centred inside the footer's own width, with a little side padding so the
+   WhatsApp bubble (bottom-right) never covers it. */
+@media (max-width: 560px) {
+  .site-footer-v2 .footer-v2-bottom { align-items: center !important; justify-content: center !important; text-align: center !important; padding-left: 16px !important; padding-right: 16px !important; }
+  .site-footer-v2 .footer-v2-bottom > span,
+  .site-footer-v2 .footer-v2-legal { text-align: center; justify-content: center; }
+}
